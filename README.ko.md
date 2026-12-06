@@ -23,7 +23,7 @@ Opus 5.5 high at ██▍      30% caching ↓120.0k ↑3.0k (29m) using ▉   
 
 에이전트는 함께 든 Claude Code 테마를 쓸지만 묻고, 나머지는 적힌 대로 설치합니다. 기존 설정을 바꿔야 할 때는 먼저 묻습니다.
 
-## 보여 주는 것
+## 표시 항목
 
 | 줄 | 내용 |
 |---|---|
@@ -34,7 +34,7 @@ Opus 5.5 high at ██▍      30% caching ↓120.0k ↑3.0k (29m) using ▉   
 
 ## 만든 방식
 
-두 OS 가 같은 줄을 그리되, 각 OS 에 맞는 네이티브 코드로 돌립니다. OS 나 `git` 에 이미 딸려 오는 것 말고는 따로 깔 것이 없습니다.
+두 OS 가 같은 줄을 그리되, 각 OS 에 맞는 네이티브 코드로 돌립니다. OS 나 `git` 에 이미 딸려 오는 도구 말고는 따로 설치할 프로그램이 없습니다.
 
 | | macOS | Windows |
 |---|---|---|
@@ -45,7 +45,7 @@ Opus 5.5 high at ██▍      30% caching ↓120.0k ↑3.0k (29m) using ▉   
 
 Apple Silicon Mac 과 Windows 11 데스크톱에서 잰 중앙값입니다.
 
-## 필요한 것
+## 요구 사항
 
 - Claude Code. Windows 에서는 WSL 이 아닌 네이티브 판이어야 합니다.
 - macOS: Command Line Tools(`xcode-select --install`). `git` 이 도는 Mac 이면 이미 있습니다.

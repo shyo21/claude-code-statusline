@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
-# Tests for statusline-command.sh. Everything runs in a temporary folder: its
-# own cache (XDG_CACHE_HOME), git repository and transcript, and stand-ins for
-# `security` and `curl` placed first on PATH, so the real cache, Keychain and
-# network are never touched.
+# Tests for statusline.swift. Compiles it into a temporary folder and runs it
+# there with its own cache (XDG_CACHE_HOME), git repository and transcript,
+# and stand-ins for `security` and `curl` placed first on PATH, so the real
+# cache, Keychain and network are never touched.
 #
 #   bash statusline.test.sh
 #
 # Prints one line per failure and a summary; exits non-zero on any failure.
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
-SL="$HERE/statusline-command.sh"
 T=$(mktemp -d "${TMPDIR:-/tmp}/statusline-test.XXXXXX") || exit 1
 trap 'rm -rf "$T"' EXIT
+BIN="$T/claude-statusline"
+swiftc -O -swift-version 5 -o "$BIN" "$HERE/statusline.swift" || { echo "FAIL compile"; exit 1; }
 
 PASS=0; FAIL=0
 check() { # check <name> <command...>: passes when the command succeeds
@@ -20,6 +21,7 @@ check() { # check <name> <command...>: passes when the command succeeds
 }
 has() { printf '%s' "$1" | grep -Eq -- "$2"; }
 lacks() { ! printf '%s' "$1" | grep -Eq -- "$2"; }
+not_grep() { ! grep -q -- "$1" "$2"; }
 strip() { sed $'s/\033\\[[0-9;]*m//g'; }
 now() { date +%s; }
 
@@ -44,11 +46,12 @@ cat > "$T/bin/security" <<EOF
 [ -f "$T/cred" ] || exit 44
 cat "$T/cred"
 EOF
-# curl stand-in: records its arguments, writes $T/payload to -o and $T/headers
-# to -D, and prints the code in $T/code.
+# curl stand-in: records its arguments and stdin, writes $T/payload to -o and
+# $T/headers to -D, and prints the code in $T/code.
 cat > "$T/bin/curl" <<EOF
 #!/bin/sh
 printf '%s\n' "\$@" > "$T/curl-args"
+cat > "$T/curl-stdin"
 while [ \$# -gt 0 ]; do
   case "\$1" in
     -o) out=\$2; shift ;;
@@ -63,10 +66,10 @@ EOF
 chmod +x "$T/bin/security" "$T/bin/curl"
 
 run() { # run <json>: renders with the sandbox cache and stand-ins
-  printf '%s' "$1" | XDG_CACHE_HOME="$T/cache" PATH="$T/bin:$PATH" bash "$SL" | strip
+  printf '%s' "$1" | XDG_CACHE_HOME="$T/cache" PATH="$T/bin:$PATH" "$BIN" | strip
 }
 refresh() {
-  XDG_CACHE_HOME="$T/cache" PATH="$T/bin:$PATH" bash "$SL" --refresh-usage
+  XDG_CACHE_HOME="$T/cache" PATH="$T/bin:$PATH" "$BIN" --refresh-usage
 }
 UD="$T/cache/claude-statusline"
 reset_cache() { rm -rf "$T/cache/claude-statusline"; mkdir -p "$UD"; }
@@ -160,7 +163,8 @@ printf '200' > "$T/code"; : > "$T/headers"
 
 reset_cache
 refresh
-check "poll sends the token" grep -q "Authorization: Bearer tok-123" "$T/curl-args"
+check "poll sends the token on stdin" grep -q "Authorization: Bearer tok-123" "$T/curl-stdin"
+check "the token is not in curl's arguments" not_grep "tok-123" "$T/curl-args"
 check "poll writes the 7-day window" test "$(cut -f1 "$UD/usage-7d.tsv")" = 47
 check "poll writes the 5-hour window" test "$(cut -f1 "$UD/usage-5h.tsv")" = 23
 check "poll converts the reset time" test "$(cut -f2 "$UD/usage-5h.tsv")" = $((n + 7200))
@@ -214,18 +218,10 @@ refresh
 check "unreadable credentials are recorded" grep -q "credentials not readable" "$UD/last-error"
 check "failure backs off at least UBOFF" test "$(cut -d' ' -f1 "$UD/poll.state")" -ge $(( $(now) + 590 ))
 
-# --- node instead of jq ---
-if command -v node >/dev/null 2>&1; then
-  mkdir -p "$T/nojq"
-  for t in git awk date find mkdir mv rm rmdir tail tr hostname whoami cat sed grep cut node bash sleep; do
-    p=$(command -v "$t") && ln -sf "$p" "$T/nojq/$t"
-  done
-  reset_cache; block_poll
-  want=$(run "$(input 41 12)")
-  got=$(input 41 12 | XDG_CACHE_HOME="$T/cache" PATH="$T/nojq" /bin/bash "$SL" | strip)
-  rm -rf "$UD/git"
-  check "node path renders the same as jq" test "$(printf '%s' "$got" | sed -E 's/\([0-9dhm]+\)//g')" = "$(printf '%s' "$want" | sed -E 's/\([0-9dhm]+\)//g')"
-fi
+# --- input out of spec ---
+out=$(printf 'not json' | XDG_CACHE_HOME="$T/cache" "$BIN"); rc=$?
+check "input that is not JSON exits non-zero" test "$rc" -ne 0
+check "input that is not JSON says so on the line" has "$out" "not session JSON"
 
 printf '%d passed, %d failed\n' "$PASS" "$FAIL"
 [ "$FAIL" -eq 0 ]

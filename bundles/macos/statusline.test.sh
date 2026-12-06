@@ -1,0 +1,231 @@
+#!/usr/bin/env bash
+# Tests for statusline-command.sh. Everything runs in a temporary folder: its
+# own cache (XDG_CACHE_HOME), git repository and transcript, and stand-ins for
+# `security` and `curl` placed first on PATH, so the real cache, Keychain and
+# network are never touched.
+#
+#   bash statusline.test.sh
+#
+# Prints one line per failure and a summary; exits non-zero on any failure.
+set -u
+HERE=$(cd "$(dirname "$0")" && pwd)
+SL="$HERE/statusline-command.sh"
+T=$(mktemp -d "${TMPDIR:-/tmp}/statusline-test.XXXXXX") || exit 1
+trap 'rm -rf "$T"' EXIT
+
+PASS=0; FAIL=0
+check() { # check <name> <command...>: passes when the command succeeds
+  local name=$1; shift
+  if "$@"; then PASS=$((PASS + 1)); else FAIL=$((FAIL + 1)); printf 'FAIL %s\n' "$name"; fi
+}
+has() { printf '%s' "$1" | grep -Eq -- "$2"; }
+lacks() { ! printf '%s' "$1" | grep -Eq -- "$2"; }
+strip() { sed $'s/\033\\[[0-9;]*m//g'; }
+now() { date +%s; }
+
+# --- fixtures ---
+mkdir -p "$T/bin" "$T/cache" "$T/repo"
+git -C "$T/repo" init -q -b main
+git -C "$T/repo" -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false commit -q --allow-empty -m init
+printf 'x\n' > "$T/repo/tracked.txt"
+git -C "$T/repo" add tracked.txt
+git -C "$T/repo" -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false commit -q -m tracked
+
+TR="$T/session-1.jsonl"
+transcript_now() {
+  printf '{"type":"assistant","timestamp":"%s","message":{"model":"claude-test"}}\n' \
+    "$(date -u +%Y-%m-%dT%H:%M:%S.000Z)" > "$TR"
+}
+transcript_now
+
+# security stand-in: prints $T/cred when it exists, else fails like a locked Keychain.
+cat > "$T/bin/security" <<EOF
+#!/bin/sh
+[ -f "$T/cred" ] || exit 44
+cat "$T/cred"
+EOF
+# curl stand-in: records its arguments, writes $T/payload to -o and $T/headers
+# to -D, and prints the code in $T/code.
+cat > "$T/bin/curl" <<EOF
+#!/bin/sh
+printf '%s\n' "\$@" > "$T/curl-args"
+while [ \$# -gt 0 ]; do
+  case "\$1" in
+    -o) out=\$2; shift ;;
+    -D) hdr=\$2; shift ;;
+  esac
+  shift
+done
+cp "$T/payload" "\$out" 2>/dev/null
+cp "$T/headers" "\$hdr" 2>/dev/null || : > "\$hdr"
+cat "$T/code"
+EOF
+chmod +x "$T/bin/security" "$T/bin/curl"
+
+run() { # run <json>: renders with the sandbox cache and stand-ins
+  printf '%s' "$1" | XDG_CACHE_HOME="$T/cache" PATH="$T/bin:$PATH" bash "$SL" | strip
+}
+refresh() {
+  XDG_CACHE_HOME="$T/cache" PATH="$T/bin:$PATH" bash "$SL" --refresh-usage
+}
+UD="$T/cache/claude-statusline"
+reset_cache() { rm -rf "$T/cache/claude-statusline"; mkdir -p "$UD"; }
+# Blocks the background poll a render may start, so renders stay offline.
+block_poll() { printf '%s 0\n' "$(( $(now) + 100000 ))" > "$UD/poll.state"; }
+
+# input <seven_day pct|-> <five_hour pct|->: session JSON for the sandbox repo
+input() {
+  local n; n=$(now)
+  jq -nc --arg cwd "$T/repo" --arg tr "$TR" --argjson n "$n" --arg s "$1" --arg f "$2" '
+    { cwd: $cwd, workspace: { current_dir: $cwd }, transcript_path: $tr,
+      model: { display_name: "Opus 5.5 (1M context)" }, effort: { level: "high" },
+      context_window: { used_percentage: 12.5,
+        current_usage: { cache_read_input_tokens: 120000, cache_creation_input_tokens: 3000 } },
+      prompt_cache: { expires_at: ($n + 1790) } }
+    + (if $s == "-" and $f == "-" then {} else { rate_limits: (
+        (if $s == "-" then {} else { seven_day: { used_percentage: ($s|tonumber), resets_at: ($n + 2*86400 + 3600) } } end)
+      + (if $f == "-" then {} else { five_hour: { used_percentage: ($f|tonumber), resets_at: ($n + 3*3600 + 1200) } } end)) } end)'
+}
+
+# --- render ---
+reset_cache; block_poll
+out=$(run "$(input - -)")
+l1=$(printf '%s\n' "$out" | sed -n 1p); l2=$(printf '%s\n' "$out" | sed -n 2p)
+check "line 1 names the repo and branch" has "$l1" " in repo on .*main"
+check "model drops the context tag and adds effort" has "$l2" "^Opus 5\.5 high at "
+check "context percent is floored" has "$l2" " 12% caching"
+check "cache tokens are shortened" has "$l2" "↓120\.0k ↑3\.0k \(29m\)"
+check "no rate_limits and no cache: no usage" lacks "$l2" "using"
+
+reset_cache; block_poll
+l2=$(run "$(input 41 -)" | sed -n 2p)
+check "7-day value is drawn with its reset" has "$l2" "using .* 41% \(2d1h[0-9]+m\)$"
+check "no 5-hour value: one window only" lacks "$l2" "%.*%.*%.*%"
+check "7-day value reached the cache" has "$(cut -f1 "$UD/usage-7d.tsv")" "^41$"
+
+reset_cache; block_poll
+l2=$(run "$(input 41 12)" | sed -n 2p)
+check "5-hour window comes first, then 7-day" has "$l2" "using .* 12% \(3h[0-9]+m\) .* 41% \(2d"
+check "5-hour value reached its cache" has "$(cut -f1 "$UD/usage-5h.tsv")" "^12$"
+
+# A 5-hour value whose reset has passed is not drawn.
+reset_cache; block_poll
+printf '30\t%s\t%s\n' "$(( $(now) - 60 ))" 1 > "$UD/usage-5h.tsv"
+l2=$(run "$(input 41 -)" | sed -n 2p)
+check "expired 5-hour value is hidden" lacks "$l2" " 30% "
+check "7-day value still drawn" has "$l2" " 41% "
+
+# Cache observed later than the transcript: the harness value is refused.
+reset_cache; block_poll
+printf '20\t%s\t%s\n' "$(( $(now) + 86400 ))" "$(( $(now) + 10000 ))" > "$UD/usage-7d.tsv"
+l2=$(run "$(input 41 -)" | sed -n 2p)
+check "older harness value does not replace a newer cache" has "$l2" " 20% "
+
+# Cache observed earlier than the transcript's last response: replaced.
+reset_cache; block_poll
+printf '20\t%s\t%s\n' "$(( $(now) + 86400 ))" 1 > "$UD/usage-7d.tsv"
+l2=$(run "$(input 41 -)" | sed -n 2p)
+check "newer harness value replaces the cache" has "$l2" " 41% "
+check "the cache records the transcript time" test "$(cut -f3 "$UD/usage-7d.tsv")" -gt 1
+
+# Transcript written after the cache but whose last response is older: the
+# file mtime passes the quick check, the entry time refuses the value.
+reset_cache; block_poll
+printf '{"type":"assistant","timestamp":"%s","message":{"model":"claude-test"}}\n' \
+  "$(date -u -r $(( $(now) - 1000 )) +%Y-%m-%dT%H:%M:%S.000Z)" > "$TR"
+printf '20\t%s\t%s\n' "$(( $(now) + 86400 ))" "$(( $(now) - 50 ))" > "$UD/usage-7d.tsv"
+l2=$(run "$(input 41 -)" | sed -n 2p)
+check "harness value older than the cache by entry time is refused" has "$l2" " 20% "
+transcript_now
+
+# --- git cache for idle sessions ---
+reset_cache; block_poll
+l1=$(run "$(input - -)" | sed -n 1p)
+check "clean tree has no flags" lacks "$l1" "\?"
+printf 'new\n' > "$T/repo/untracked.txt"
+l1=$(run "$(input - -)" | sed -n 1p)
+check "unchanged transcript: cached git result is redrawn" lacks "$l1" "\?"
+sleep 1; transcript_now
+l1=$(run "$(input - -)" | sed -n 1p)
+check "changed transcript: git runs again" has "$l1" "main \?"
+rm -f "$T/repo/untracked.txt"
+
+# --- poll ---
+printf '{"claudeAiOauth":{"accessToken":"tok-123"}}' > "$T/cred"
+iso() { date -u -r "$1" +%Y-%m-%dT%H:%M:%S.000000+00:00; }
+n=$(now)
+printf '{"five_hour":{"utilization":23.6,"resets_at":"%s"},"seven_day":{"utilization":47.2,"resets_at":"%s"}}' \
+  "$(iso $((n + 7200)))" "$(iso $((n + 86400)))" > "$T/payload"
+printf '200' > "$T/code"; : > "$T/headers"
+
+reset_cache
+refresh
+check "poll sends the token" grep -q "Authorization: Bearer tok-123" "$T/curl-args"
+check "poll writes the 7-day window" test "$(cut -f1 "$UD/usage-7d.tsv")" = 47
+check "poll writes the 5-hour window" test "$(cut -f1 "$UD/usage-5h.tsv")" = 23
+check "poll converts the reset time" test "$(cut -f2 "$UD/usage-5h.tsv")" = $((n + 7200))
+check "successful poll leaves no error" test ! -e "$UD/last-error"
+check "next poll is UPOLL away" test "$(cut -d' ' -f1 "$UD/poll.state")" -ge $((n + 299))
+
+# A poll reporting no 5-hour window clears a 5-hour value observed before it.
+reset_cache
+printf '30\t%s\t%s\n' "$((n + 3600))" "$((n - 100))" > "$UD/usage-5h.tsv"
+printf '{"five_hour":null,"seven_day":{"utilization":47,"resets_at":"%s"}}' "$(iso $((n + 86400)))" > "$T/payload"
+refresh
+check "poll without five_hour records it as absent" test "$(cut -f1 "$UD/usage-5h.tsv")" = -1
+block_poll
+l2=$(run "$(input - -)" | sed -n 2p)
+check "absent 5-hour window is not drawn" lacks "$l2" " 30% "
+check "polled 7-day value is drawn" has "$l2" " 47% "
+
+# Render-side triggers: a passed 5-hour reset starts a poll even when the
+# cache is fresh; a fresh cache with nothing passed does not.
+wait_curl() { local i=0; while [ ! -s "$T/curl-args" ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i + 1)); done; [ -s "$T/curl-args" ]; }
+reset_cache; : > "$T/curl-args"
+printf '47\t%s\t%s\n' "$((n + 86400))" "$n" > "$UD/usage-7d.tsv"
+printf '30\t%s\t%s\n' "$(( $(now) - 10 ))" "$n" > "$UD/usage-5h.tsv"
+run "$(input - -)" > /dev/null
+check "passed 5-hour reset starts a poll" wait_curl
+reset_cache; : > "$T/curl-args"
+printf '47\t%s\t%s\n' "$((n + 86400))" "$n" > "$UD/usage-7d.tsv"
+run "$(input - -)" > /dev/null
+sleep 1
+check "fresh cache starts no poll" test ! -s "$T/curl-args"
+
+# A value observed after the request was sent is kept.
+reset_cache
+printf '55\t%s\t%s\n' "$((n + 86400))" "$((n + 100000))" > "$UD/usage-7d.tsv"
+refresh
+check "poll does not replace a later observation" test "$(cut -f1 "$UD/usage-7d.tsv")" = 55
+
+# 429 with Retry-After: the next attempt waits at least that long.
+reset_cache
+printf '429' > "$T/code"; printf 'HTTP/2 429\r\nretry-after: 4000\r\n\r\n' > "$T/headers"
+refresh
+check "429 records the reason" grep -q "429" "$UD/last-error"
+check "Retry-After sets the next attempt" test "$(cut -d' ' -f1 "$UD/poll.state")" -ge $(( $(now) + 3990 ))
+: > "$T/curl-args"
+refresh
+check "a poll before its time does not call the endpoint" test ! -s "$T/curl-args"
+
+# No credentials: the reason is recorded and the backoff starts.
+reset_cache; rm -f "$T/cred"
+refresh
+check "unreadable credentials are recorded" grep -q "credentials not readable" "$UD/last-error"
+check "failure backs off at least UBOFF" test "$(cut -d' ' -f1 "$UD/poll.state")" -ge $(( $(now) + 590 ))
+
+# --- node instead of jq ---
+if command -v node >/dev/null 2>&1; then
+  mkdir -p "$T/nojq"
+  for t in git awk date find mkdir mv rm rmdir tail tr hostname whoami cat sed grep cut node bash sleep; do
+    p=$(command -v "$t") && ln -sf "$p" "$T/nojq/$t"
+  done
+  reset_cache; block_poll
+  want=$(run "$(input 41 12)")
+  got=$(input 41 12 | XDG_CACHE_HOME="$T/cache" PATH="$T/nojq" /bin/bash "$SL" | strip)
+  rm -rf "$UD/git"
+  check "node path renders the same as jq" test "$(printf '%s' "$got" | sed -E 's/\([0-9dhm]+\)//g')" = "$(printf '%s' "$want" | sed -E 's/\([0-9dhm]+\)//g')"
+fi
+
+printf '%d passed, %d failed\n' "$PASS" "$FAIL"
+[ "$FAIL" -eq 0 ]

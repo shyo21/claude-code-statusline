@@ -1,0 +1,7 @@
+{
+  "name": "dark-ansi-gray",
+  "base": "dark-ansi",
+  "overrides": {
+    "inactive": "ansi256(246)"
+  }
+}

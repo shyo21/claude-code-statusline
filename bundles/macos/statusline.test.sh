@@ -52,6 +52,7 @@ cat > "$T/bin/curl" <<EOF
 #!/bin/sh
 printf '%s\n' "\$@" > "$T/curl-args"
 cat > "$T/curl-stdin"
+[ -f "$T/slow" ] && sleep 3
 while [ \$# -gt 0 ]; do
   case "\$1" in
     -o) out=\$2; shift ;;
@@ -195,6 +196,18 @@ printf '47\t%s\t%s\n' "$((n + 86400))" "$n" > "$UD/usage-7d.tsv"
 run "$(input - -)" > /dev/null
 sleep 1
 check "fresh cache starts no poll" test ! -s "$T/curl-args"
+
+# The background poll leaves the session's directory: a process sitting in a
+# folder shows as holding it. Rendered from inside the repository, as Claude
+# Code runs it, with a curl that takes a while.
+reset_cache; : > "$T/curl-args"; : > "$T/slow"
+printf '47\t%s\t%s\n' "$((n + 86400))" "$n" > "$UD/usage-7d.tsv"
+printf '30\t%s\t%s\n' "$(( $(now) - 10 ))" "$n" > "$UD/usage-5h.tsv"
+(cd "$T/repo" && run "$(input - -)" > /dev/null)
+wait_curl
+held=$(lsof -a -d cwd +D "$T/repo" 2>/dev/null | tail -n +2 | wc -l | tr -d ' ')
+check "background poll does not sit in the session's directory" test "$held" = 0
+rm -f "$T/slow"; sleep 3
 
 # A value observed after the request was sent is kept.
 reset_cache

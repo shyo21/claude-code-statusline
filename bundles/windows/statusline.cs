@@ -256,15 +256,18 @@ static class StatusLine
     const int DETACHED_PROCESS = 0x8, CREATE_NEW_PROCESS_GROUP = 0x200;
 
     // Starts the background refresh inheriting no handles: an inherited copy of
-    // this process's stdout would keep Claude Code waiting until it exits.
-    static void SpawnDetached(string exe, string arg)
+    // this process's stdout would keep Claude Code waiting until it exits. It
+    // runs in the cache folder, not the session's: a process whose current
+    // directory is a folder keeps that folder from being deleted or renamed
+    // for as long as the request takes.
+    static void SpawnDetached(string exe, string arg, string cwd)
     {
         var si = new STARTUPINFO();
         si.cb = Marshal.SizeOf(typeof(STARTUPINFO));
         PROCESS_INFORMATION pi;
         var cmd = new StringBuilder(Quote(exe) + " " + arg);
         if (CreateProcess(exe, cmd, IntPtr.Zero, IntPtr.Zero, false, DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP,
-                          IntPtr.Zero, null, ref si, out pi))
+                          IntPtr.Zero, cwd, ref si, out pi))
         {
             CloseHandle(pi.hThread);
             CloseHandle(pi.hProcess);
@@ -990,7 +993,7 @@ static class StatusLine
             if (st != null && long.TryParse(st.Trim().Split(' ')[0], NumberStyles.None, CultureInfo.InvariantCulture, out nok) && T0 < nok)
                 need = false;
         }
-        if (need) SpawnDetached(System.Reflection.Assembly.GetEntryAssembly().Location, "--refresh-usage");
+        if (need && MkDirs(UDIR)) SpawnDetached(System.Reflection.Assembly.GetEntryAssembly().Location, "--refresh-usage", UDIR);
 
         // The 5-hour window shows only until its reset: an account that stops
         // reporting it then loses the stale value on its own. The 7-day window

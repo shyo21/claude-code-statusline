@@ -231,6 +231,10 @@ func transcriptObs(_ path: String) -> Int? {
 
 func refreshUsage() -> Int32 {
     guard mkdirs(UDIR) else { return 1 }
+    // Leave the session's directory at once: a process sitting in a folder
+    // shows as holding it (git worktree tools refuse to remove it) for as
+    // long as the request takes.
+    guard chdir(UDIR) == 0 else { return 1 }
     if mkdir(ULOCK, 0o755) != 0 {
         if let m = mtime(ULOCK), now() - m > 120 { rmdir(ULOCK) }   // reclaim a dead lock
         return 1

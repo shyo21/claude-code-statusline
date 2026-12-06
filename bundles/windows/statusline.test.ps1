@@ -38,6 +38,7 @@ static class Stub { static int Main(string[] a) {
   string d = Path.GetDirectoryName(AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\'));
   File.WriteAllLines(Path.Combine(d, "curl-args"), a);
   File.WriteAllText(Path.Combine(d, "curl-stdin"), Console.In.ReadToEnd());
+  if (File.Exists(Path.Combine(d, "slow"))) System.Threading.Thread.Sleep(3000);
   string o = null, h = null;
   for (int i = 0; i < a.Length - 1; i++) { if (a[i] == "-o") o = a[i + 1]; if (a[i] == "-D") h = a[i + 1]; }
   string p = Path.Combine(d, "payload"), hd = Path.Combine(d, "headers");
@@ -68,8 +69,9 @@ static class Stub { static int Main(string[] a) {
   # Blocks the background poll a render may start, so renders stay offline.
   function Block-Poll { Write-Text "$UD\poll.state" ("$((Now) + 100000) 0`n") }
 
-  function Invoke-SL([string]$Stdin, [string]$Arg = '') {
+  function Invoke-SL([string]$Stdin, [string]$Arg = '', [string]$Dir = '') {
     $psi = New-Object Diagnostics.ProcessStartInfo $Bin, $Arg
+    if ($Dir) { $psi.WorkingDirectory = $Dir }
     $psi.UseShellExecute = $false; $psi.RedirectStandardInput = $true
     $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true; $psi.CreateNoWindow = $true
     $psi.StandardOutputEncoding = $Utf8
@@ -205,6 +207,21 @@ static class Stub { static int Main(string[] a) {
   $null = Invoke-SL (New-Input $null $null)
   Start-Sleep -Seconds 1
   Check 'fresh cache starts no poll' (-not (Read-Text "$T\curl-args"))
+
+  # The background poll leaves the session's directory: a process whose
+  # current directory is a folder keeps it from being renamed or deleted.
+  # Rendered from inside the repository, as Claude Code runs it, with a curl
+  # that takes a while.
+  Reset-Cache; Write-Text "$T\curl-args" ''; Write-Text "$T\slow" ''
+  Write-Text "$UD\usage-7d.tsv" ("47`t$($n + 86400)`t$n`n")
+  Write-Text "$UD\usage-5h.tsv" ("30`t$((Now) - 10)`t$n`n")
+  $null = Invoke-SL (New-Input $null $null) '' "$T\repo"
+  $null = Wait-Curl
+  $moved = $true
+  try { Rename-Item "$T\repo" "$T\repo-moved" -ErrorAction Stop } catch { $moved = $false }
+  Check "background poll does not hold the session's directory" $moved
+  if ($moved) { Rename-Item "$T\repo-moved" "$T\repo" }
+  Remove-Item "$T\slow"; Start-Sleep -Seconds 3
 
   # A value observed after the request was sent is kept.
   Reset-Cache

@@ -759,11 +759,11 @@ static class StatusLine
 
     static string Bar(long p)
     {
-        string[] eighths = { "", "▏", "▎", "▍", "▌", "▋", "▊", "▉" };
+        string[] eighths = { "", "\u258f", "\u258e", "\u258d", "\u258c", "\u258b", "\u258a", "\u2589" };
         int u = (int)Math.Min(64, Math.Max(0, Math.Floor(p / 100.0 * 64 + 0.5)));
         int full = u / 8, rest = u % 8;
         var sb = new StringBuilder();
-        sb.Append('█', full);
+        sb.Append('\u2588', full);
         if (rest > 0) sb.Append(eighths[rest]);
         sb.Append(' ', 8 - full - (rest > 0 ? 1 : 0));
         return sb.ToString();
@@ -942,14 +942,14 @@ static class StatusLine
         string l1 = Y + user + (host.Length > 0 ? "@" + host : "") + R + " in " + C + disp + R;
         if (git.Branch.Length > 0)
         {
-            l1 += " on " + M + " " + git.Branch + R;
+            l1 += " on " + M + "\uf418 " + git.Branch + R;
             string grp = "";
             if (git.Staged == 1) grp += "+";
             if (git.Modified == 1) grp += "!";
             if (git.Untracked == 1) grp += "?";
-            if (git.Deleted == 1) grp += "✘";
-            if (git.Ahead > 0) grp += "⇡" + git.Ahead;
-            if (git.Behind > 0) grp += "⇣" + git.Behind;
+            if (git.Deleted == 1) grp += "\u2718";
+            if (git.Ahead > 0) grp += "\u21e1" + git.Ahead;
+            if (git.Behind > 0) grp += "\u21e3" + git.Behind;
             if (grp.Length > 0) l1 += " " + M + grp + R;
             if (git.Added > 0) l1 += " " + G + "+" + git.Added + R;
             if (git.Removed > 0) l1 += " " + E + "-" + git.Removed + R;
@@ -965,7 +965,7 @@ static class StatusLine
             string s = left <= 0 ? "expired" : left < 60 ? left + "s" : Remain(cexp, T0);
             ccd = ESC + "[0m (" + s + ")" + R;   // uncolored: Claude Code draws it in its dim color
         }
-        l2 += " caching " + G + "↓" + Hum(cread) + R + " " + E + "↑" + Hum(cwrite) + R + ccd;
+        l2 += " caching " + G + "\u2193" + Hum(cread) + R + " " + E + "\u2191" + Hum(cwrite) + R + ccd;
 
         if ((r7 >= 0 || r5 >= 0) && Tpath.Length == 0) MFail("rate_limits without transcript_path");
         Win d5 = MergeWin(U5FILE, r5, r5r);

@@ -94,7 +94,7 @@ input() {
 reset_cache; block_poll
 out=$(run "$(input - -)")
 l1=$(printf '%s\n' "$out" | sed -n 1p); l2=$(printf '%s\n' "$out" | sed -n 2p)
-check "line 1 names the repo and branch" has "$l1" " in repo on .*main"
+check "line 1 names the repo and branch" has "$l1" " in repo on "$'\xef\x90\x98'" main$"
 check "model drops the context tag and adds effort" has "$l2" "^Opus 5\.5 high at "
 check "context percent is floored" has "$l2" " 12% caching"
 check "cache tokens are shortened" has "$l2" "↓120\.0k ↑3\.0k \(29m\)"

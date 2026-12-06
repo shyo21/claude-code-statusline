@@ -108,7 +108,7 @@ static class Stub { static int Main(string[] a) {
   Reset-Cache; Block-Poll
   $out = Invoke-SL (New-Input $null $null)
   $l1 = Line $out 1; $l2 = Line $out 2
-  Check 'line 1 names the repo and branch' ($l1 -match ' in repo on .*main')
+  Check 'line 1 names the repo and branch' ($l1 -match (' in repo on ' + [char]0xf418 + ' main$'))
   Check 'model drops the context tag and adds effort' ($l2 -match '^Opus 5\.5 high at ')
   Check 'context percent is floored' ($l2 -match ' 12% caching')
   Check 'cache tokens are shortened' ($l2 -match "$([char]0x2193)120\.0k $([char]0x2191)3\.0k \(29m\)")

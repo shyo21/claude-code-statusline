@@ -8,7 +8,7 @@ Download the zip for your OS from [Releases](https://github.com/shyo21/claude-co
 
 ```
 user@host in repo/sub/dir on  main !? ⇡1 +12 -3
-Opus 5.5 high at ██▍      30% caching ↓120.0k ↑3.0k (29m) using ▉        12% (2h29m) ███▎     41% (2d23h)
+Opus 5.5 high at █████    62% (124.2k) caching ↓120.0k ↑3.0k (29m) using ▉        12% (2h29m) ███▎     41% (2d23h)
 ```
 
 ## Quick Start
@@ -28,7 +28,7 @@ The agent asks whether you want the bundled Claude Code theme; everything else i
 | Line | Contents |
 |---|---|
 | 1 | user@host, the directory (repository name plus the path inside it), git branch with staged `+` / modified `!` / untracked `?` / deleted `✘` flags, ahead/behind, and lines added and removed |
-| 2 | model and effort, context used, prompt cache read/write tokens and time until the cache expires, and usage: the 5-hour window (when your account has one) and the 7-day window, each with time to reset |
+| 2 | model and effort, context used (percent and tokens), prompt cache read/write tokens and time until the cache expires, and usage: the 5-hour window (when your account has one) and the 7-day window, each with time to reset |
 
 Usage values come from what Claude Code passes to the status line, shared across sessions through a small cache, so one active session keeps every session current. When no session has brought a fresher value for five minutes or a reset time has passed, the program asks `GET /api/oauth/usage` (the endpoint Claude Code's `/usage` screen uses; not a documented API) with Claude Code's own login token, at most once every five minutes and backing off on failure.
 

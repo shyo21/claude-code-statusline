@@ -14,17 +14,17 @@ Two lines under the prompt, refreshed every few seconds:
 
 ```
 user@host in repo/sub/dir on <branch icon> main !? ⇡1 +12 -3
-Opus 5.5 high at ██▍      30% caching ↓120.0k ↑3.0k (29m) using ▉        12% (2h29m) ███▎     41% (2d23h)
+Opus 5.5 high at █████    62% (124.2k) caching ↓120.0k ↑3.0k (29m) using ▉        12% (2h29m) ███▎     41% (2d23h)
 ```
 
 - Line 1: user and host, the directory (repository name plus the path inside
   it, last three parts), the git branch with its flags (`+` staged, `!`
   modified, `?` untracked, `✘` deleted, `⇡`/`⇣` ahead/behind), and lines
   added and removed in the working tree.
-- Line 2: model and effort, context used, prompt cache read and write tokens
-  with the time until the cache expires, then usage: the 5-hour window (only
-  when the account reports one) and the 7-day window, each with the time to
-  its reset.
+- Line 2: model and effort, context used (percent, then its tokens in
+  parentheses), prompt cache read and write tokens with the time until the
+  cache expires, then usage: the 5-hour window (only when the account
+  reports one) and the 7-day window, each with the time to its reset.
 
 Colors follow the terminal's ANSI palette, except the model (orange
 `#F78C6C`) and usage (pink `#ff9cac`), which are fixed.

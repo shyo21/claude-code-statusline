@@ -1,7 +1,7 @@
 // Claude Code status line for Windows. Reads the session JSON on stdin and
 // prints two lines:
 //   1: user@host in <dir> on <branch> <flags, ahead/behind> +added -deleted
-//   2: <model> <effort> at <context bar> NN% caching (read) (write) (cache expiry)
+//   2: <model> <effort> at <context bar> NN% (tokens) caching (read) (write) (cache expiry)
 //      using [<5-hour bar> NN% (reset)] <7-day bar> NN% (reset)
 // The same lines as the macOS build. Colors are ANSI named colors and follow
 // the terminal theme, except the model (orange) and usage (pink), which are
@@ -858,6 +858,11 @@ static class StatusLine
         double? crd = Num(Get(usage, "cache_read_input_tokens")), cwr = Num(Get(usage, "cache_creation_input_tokens"));
         long? cread = crd == null ? null : (long?)(long)crd.Value;    // null: no value yet
         long? cwrite = cwr == null ? null : (long?)(long)cwr.Value;
+        // The tokens behind used_percentage, by Claude Code's own formula; a
+        // missing part leaves no value rather than a smaller sum.
+        double? cin = Num(Get(usage, "input_tokens"));
+        long? cused = null;
+        if (cin != null && cread != null && cwrite != null) cused = (long)cin.Value + cread.Value + cwrite.Value;
         var rl = Obj(input, "rate_limits");
         long r7, r7r, r5, r5r;
         Harness(Obj(rl, "seven_day"), out r7, out r7r);
@@ -959,7 +964,7 @@ static class StatusLine
         }
 
         // ---- line 2 ----
-        string l2 = B + model + R + " at " + L + Bar(ctxp) + " " + ctxp + "%" + R;
+        string l2 = B + model + R + " at " + L + Bar(ctxp) + " " + ctxp + "% (" + Hum(cused) + ")" + R;
         T0 = Now();
         string ccd = "";
         if (cexp > 0)

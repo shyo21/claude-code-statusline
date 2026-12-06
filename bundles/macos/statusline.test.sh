@@ -84,7 +84,7 @@ input() {
     { cwd: $cwd, workspace: { current_dir: $cwd }, transcript_path: $tr,
       model: { display_name: "Opus 5.5 (1M context)" }, effort: { level: "high" },
       context_window: { used_percentage: 12.5,
-        current_usage: { cache_read_input_tokens: 120000, cache_creation_input_tokens: 3000 } },
+        current_usage: { input_tokens: 2000, cache_read_input_tokens: 120000, cache_creation_input_tokens: 3000 } },
       prompt_cache: { expires_at: ($n + 1790) } }
     + (if $s == "-" and $f == "-" then {} else { rate_limits: (
         (if $s == "-" then {} else { seven_day: { used_percentage: ($s|tonumber), resets_at: ($n + 2*86400 + 3600) } } end)
@@ -97,9 +97,16 @@ out=$(run "$(input - -)")
 l1=$(printf '%s\n' "$out" | sed -n 1p); l2=$(printf '%s\n' "$out" | sed -n 2p)
 check "line 1 names the repo and branch" has "$l1" " in repo on "$'\xef\x90\x98'" main$"
 check "model drops the context tag and adds effort" has "$l2" "^Opus 5\.5 high at "
-check "context percent is floored" has "$l2" " 12% caching"
+check "context percent is floored" has "$l2" " 12% \("
+check "context tokens follow the percent" has "$l2" " 12% \(125\.0k\) caching"
 check "cache tokens are shortened" has "$l2" "↓120\.0k ↑3\.0k \(29m\)"
 check "no rate_limits and no cache: no usage" lacks "$l2" "using"
+
+reset_cache; block_poll
+l2=$(run "$(input - - | jq -c '.context_window.current_usage = null')" | sed -n 2p)
+check "no current_usage: no token values" has "$l2" " 12% \(-\) caching ↓- ↑-"
+l2=$(run "$(input - - | jq -c 'del(.context_window.current_usage.input_tokens)')" | sed -n 2p)
+check "a missing token part leaves no context tokens" has "$l2" " 12% \(-\) caching ↓120\.0k"
 
 reset_cache; block_poll
 l2=$(run "$(input 41 -)" | sed -n 2p)

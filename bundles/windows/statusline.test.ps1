@@ -94,7 +94,7 @@ static class Stub { static int Main(string[] a) {
     $o = [ordered]@{
       cwd = "$T\repo"; workspace = @{ current_dir = "$T\repo" }; transcript_path = $TR
       model = @{ display_name = 'Opus 5.5 (1M context)' }; effort = @{ level = 'high' }
-      context_window = @{ used_percentage = 12.5; current_usage = @{ cache_read_input_tokens = 120000; cache_creation_input_tokens = 3000 } }
+      context_window = @{ used_percentage = 12.5; current_usage = [ordered]@{ input_tokens = 2000; cache_read_input_tokens = 120000; cache_creation_input_tokens = 3000 } }
       prompt_cache = @{ expires_at = $n + 1790 }
     }
     if ($S -ne $null -or $F -ne $null) {
@@ -112,9 +112,18 @@ static class Stub { static int Main(string[] a) {
   $l1 = Line $out 1; $l2 = Line $out 2
   Check 'line 1 names the repo and branch' ($l1 -match (' in repo on ' + [char]0xf418 + ' main$'))
   Check 'model drops the context tag and adds effort' ($l2 -match '^Opus 5\.5 high at ')
-  Check 'context percent is floored' ($l2 -match ' 12% caching')
+  Check 'context percent is floored' ($l2 -match ' 12% \(')
+  Check 'context tokens follow the percent' ($l2 -match ' 12% \(125\.0k\) caching')
   Check 'cache tokens are shortened' ($l2 -match "$([char]0x2193)120\.0k $([char]0x2191)3\.0k \(29m\)")
   Check 'no rate_limits and no cache: no usage' ($l2 -notmatch 'using')
+
+  Reset-Cache; Block-Poll
+  $in = (New-Input $null $null) -replace '"current_usage":\{[^}]*\}', '"current_usage":null'
+  $l2 = Line (Invoke-SL $in) 2
+  Check 'no current_usage: no token values' ($l2 -match " 12% \(-\) caching $([char]0x2193)- $([char]0x2191)-")
+  $in = (New-Input $null $null) -replace '"input_tokens":2000,', ''
+  $l2 = Line (Invoke-SL $in) 2
+  Check 'a missing token part leaves no context tokens' ($l2 -match " 12% \(-\) caching $([char]0x2193)120\.0k")
 
   Reset-Cache; Block-Poll
   $l2 = Line (Invoke-SL (New-Input 41 $null)) 2

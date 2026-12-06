@@ -1,7 +1,7 @@
 // Claude Code status line for macOS. Reads the session JSON on stdin and
 // prints two lines:
 //   1: user@host in <dir> on <branch> <flags, ahead/behind> +added -deleted
-//   2: <model> <effort> at <context bar> NN% caching ↓read ↑write (cache expiry)
+//   2: <model> <effort> at <context bar> NN% (tokens) caching ↓read ↑write (cache expiry)
 //      using [<5-hour bar> NN% (reset)] <7-day bar> NN% (reset)
 // Colors are ANSI named colors and follow the terminal theme, except the
 // model (orange) and usage (pink), which are fixed truecolor.
@@ -350,6 +350,12 @@ let ctxp = Int(floor(num(ctx?["used_percentage"]) ?? 0))
 let usage = obj(ctx, "current_usage")
 let cread = num(usage?["cache_read_input_tokens"]).map { Int($0) }    // nil: no value yet
 let cwrite = num(usage?["cache_creation_input_tokens"]).map { Int($0) }
+// The tokens behind used_percentage, by Claude Code's own formula; a missing
+// part leaves no value rather than a smaller sum.
+let cused: Int? = {
+    guard let i = num(usage?["input_tokens"]).map({ Int($0) }), let r = cread, let w = cwrite else { return nil }
+    return i + r + w
+}()
 let rl = obj(input, "rate_limits")
 func harness(_ key: String) -> (Int, Int) {
     guard let w = obj(rl, key), let p = num(w["used_percentage"]) else { return (-1, 0) }
@@ -557,7 +563,7 @@ if !git.branch.isEmpty {
     if git.removed > 0 { l1 += " \(E)-\(git.removed)\(R)" }
 }
 
-var l2 = "\(B)\(model)\(R) at \(L)\(bar(ctxp)) \(ctxp)%\(R)"
+var l2 = "\(B)\(model)\(R) at \(L)\(bar(ctxp)) \(ctxp)% (\(hum(cused)))\(R)"
 t0 = now()
 var ccd = ""
 if cexp > 0 {

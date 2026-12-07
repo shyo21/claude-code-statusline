@@ -122,9 +122,10 @@ not; the command in step 3 works under both.
    ```
 
    Two lines, the first naming this directory and its branch. Then ask the
-   person to start a new Claude Code session (settings are read at start)
-   and look at the status line, the branch icon included. The usage part
-   appears after the first response.
+   person to look at the status line in Claude Code, the branch icon
+   included. A running session picks up the changed `statusLine` setting by
+   itself, so nothing needs a restart. The usage part appears after the
+   next response.
 
 Report what you installed and how you checked it.
 

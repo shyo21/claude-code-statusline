@@ -110,9 +110,9 @@ installs the Command Line Tools; that is the person's call.
    ```
 
    Two lines, the first naming this directory and its branch. Then ask the
-   person to start a new Claude Code session (settings are read at start)
-   and look at the status line. The usage part appears after the first
-   response.
+   person to look at the status line in Claude Code. A running session
+   picks up the changed `statusLine` setting by itself, so nothing needs a
+   restart. The usage part appears after the next response.
 
 Report what you installed and how you checked it.
 

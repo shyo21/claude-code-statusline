@@ -17,7 +17,9 @@ Tell them, then follow the "Updating an earlier install" section of
   install" reads it; an install without it came from 2026-12-06.
 - **A profile path with a space works.** Step 3 now uses the path's short
   (8.3) form there: Git Bash cut the unquoted path at the space and drew
-  nothing. Checked under Git Bash, Windows PowerShell and PowerShell 7.
+  nothing. Checked under Git Bash, Windows PowerShell and PowerShell 7. If
+  an earlier install's `statusLine` command has a space, set it to the short
+  form as step 3 says.
 - **The check works in a folder with a Korean or other non-ASCII name** under
   Windows PowerShell 5.1: it now sets UTF-8 first. Without it the program
   got a garbled folder and drew no branch.

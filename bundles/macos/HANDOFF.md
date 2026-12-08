@@ -48,8 +48,8 @@ The usage part reads Claude Code's own login token from the macOS Keychain
 when no session has brought a fresher value for five minutes or a reset time
 has passed, at most once every five minutes across all sessions, and it backs
 off after a failure. The token goes to `curl` on stdin, never in its
-arguments. If the person does not want this, stop here: there is no switch
-to turn it off.
+arguments. Ask whether to go on. If the person does not want this, stop
+here: there is no switch to turn it off.
 
 ## Requirements
 
@@ -135,9 +135,9 @@ Report what you installed and how you checked it.
 Read the entries of `CHANGELOG.md` newer than the installed copy,
 `~/.claude/statusline/CHANGELOG.md`, and tell the person what changed. An
 install without that copy came from the 2026-12-06 bundle, the only earlier
-one. Then run step 1, recompile as step 2 says (the new binary
-replaces the old one in place; running sessions pick it up at their next
-redraw), and apply any settings change the entries name. Report what you
+one. Then run step 1 and step 2 (compile, then copy `CHANGELOG.md`; the new
+binary replaces the old one in place, and running sessions pick it up at
+their next redraw), and apply any settings change the entries name. Report what you
 replaced.
 
 ## Where things are

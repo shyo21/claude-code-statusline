@@ -52,8 +52,9 @@ The usage part reads Claude Code's own login token from
 when no session has brought a fresher value for five minutes or a reset time
 has passed, at most once every five minutes across all sessions, and it backs
 off after a failure. The call goes through the `curl.exe` built into
-Windows, with the token on stdin, never in its arguments. If the person does
-not want this, stop here: there is no switch to turn it off.
+Windows, with the token on stdin, never in its arguments. Ask whether to go
+on. If the person does not want this, stop here: there is no switch to turn
+it off.
 
 ## Requirements
 
@@ -62,7 +63,7 @@ not want this, stop here: there is no switch to turn it off.
 | .NET Framework 4.x, built into Windows 10 and 11 | its `csc.exe` compiles the program | `Test-Path "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"` |
 | `git.exe` on PATH (Git for Windows) | the git part of line 1 (without it that part is left out), and the tests of step 1, which need git 2.28 or later | `git --version` |
 | Native Claude Code | the session JSON the program reads; a field an older version does not send (effort, cache expiry, usage) is left out of the line | `claude --version` |
-| A Nerd Font in the terminal | the branch glyph (U+F418) | `Write-Output ([char]0xF418)` in the person's terminal shows a branch icon, not a box |
+| A Nerd Font in the terminal | the branch glyph (U+F418) | `[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false); [char]0xF418` in the person's terminal shows a branch icon, not a box |
 
 Nothing else is installed. Claude Code runs the status line command through
 Git Bash when Git for Windows is installed and through PowerShell when it is
@@ -165,8 +166,8 @@ Report what you installed and how you checked it.
 Read the entries of `CHANGELOG.md` newer than the installed copy,
 `%USERPROFILE%\.claude\statusline\CHANGELOG.md`, and tell the person what
 changed. An install without that copy came from the 2026-12-06 bundle, the
-only earlier one. Then run step 1 and recompile as step 2 says. If Windows
-refuses to replace the program because a session is drawing with it at that
+only earlier one. Then run step 1 and step 2 (compile, then copy
+`CHANGELOG.md`). If Windows refuses to replace the program because a session is drawing with it at that
 moment, run the compile again. Apply any settings change the entries name.
 Report what you replaced.
 

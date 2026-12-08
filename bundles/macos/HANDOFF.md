@@ -92,9 +92,11 @@ installs the Command Line Tools; that is the person's call.
    five seconds, which keeps the cache expiry and reset times moving.
 4. **Theme (ask).** Claude Code draws the status line in its dim text color,
    and the connecting words (`in`, `on`, `at`, `caching`, `using`) are drawn
-   in palette color 7. Under the default `dark-ansi` theme they come out faint
-   gray; the shipped theme `dark-ansi-gray` makes them plain white and draws
-   the dim text in color 246 of the 256-color palette. Ask the person whether they want it. If yes:
+   in palette color 7. Under the default `dark-ansi` theme
+   Claude Code adds faint (SGR 2) to that dim color, which fades these words
+   to gray as well. The shipped theme `dark-ansi-gray` only sets the dim color
+   (`inactive`) to color 246 of the 256-color palette, which gets no faint, so
+   the words show plain white. Ask the person whether they want it. If yes:
 
    ```sh
    mkdir -p ~/.claude/themes
@@ -103,7 +105,9 @@ installs the Command Line Tools; that is the person's call.
 
    and set `"theme": "custom:dark-ansi-gray"` in `~/.claude/settings.json`.
    If they already use a custom theme, tell them what it would replace.
-5. **Check.** Render once by hand from a git repository:
+5. **Check.** Render once by hand from inside a git repository: one of the
+   person's projects, or a throwaway folder after `git init` (the unzipped
+   bundle is not one):
 
    ```sh
    echo '{"cwd":"'"$PWD"'","model":{"display_name":"Test"}}' | ~/.claude/statusline/claude-statusline
@@ -113,6 +117,10 @@ installs the Command Line Tools; that is the person's call.
    person to look at the status line in Claude Code. A running session
    picks up the changed `statusLine` setting by itself, so nothing needs a
    restart. The usage part appears after the next response.
+
+   This render is live: with no usage value cached yet, it also starts the
+   first usage call in the background (the Keychain read and request that
+   "Tell the person before installing" describes).
 
 Report what you installed and how you checked it.
 
@@ -129,7 +137,7 @@ replaced.
 | Path | Holds |
 |---|---|
 | `~/.claude/statusline/claude-statusline` | the program |
-| `~/.cache/claude-statusline/` (or `$XDG_CACHE_HOME/claude-statusline/`) | `usage-7d.tsv` and `usage-5h.tsv` (percent, reset, observed at), `poll.state`, `last-error` (why the last usage call failed), `merge-error`, and `git/` (per-session git results reused by idle sessions for up to five minutes) |
+| `~/.cache/claude-statusline/` (or `$XDG_CACHE_HOME/claude-statusline/`) | `usage-7d.tsv` and `usage-5h.tsv` (percent, reset, observed at), `poll.state`, `last-error` (why the last usage call failed), `merge-error`, and `git/` (per-session git results reused by idle sessions for up to five minutes; one file per session transcript, so a render without a transcript, like the check, makes none) |
 
 ## Uninstall
 

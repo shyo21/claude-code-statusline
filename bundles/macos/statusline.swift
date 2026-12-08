@@ -29,7 +29,8 @@ import Foundation
 
 let env = ProcessInfo.processInfo.environment
 let home = env["HOME"].flatMap { $0.isEmpty ? nil : $0 } ?? NSHomeDirectory()
-setenv("PATH", "/opt/homebrew/bin:/usr/local/bin:" + (env["PATH"] ?? "/usr/bin:/bin"), 1)
+// Never put a folder ahead of the caller's PATH: the tests put their curl and security stand-ins first.
+if (env["PATH"] ?? "").isEmpty { setenv("PATH", "/usr/bin:/bin", 1) }
 
 let cacheRoot = env["XDG_CACHE_HOME"].flatMap { $0.isEmpty ? nil : $0 } ?? home + "/.cache"
 let UDIR = cacheRoot + "/claude-statusline"

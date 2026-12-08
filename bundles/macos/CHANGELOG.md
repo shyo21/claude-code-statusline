@@ -6,6 +6,19 @@ earlier copy, the entries newer than their copy say what changed and why.
 Tell them, then follow the "Updating an earlier install" section of
 `HANDOFF.md`.
 
+## 2026-12-08
+
+- **The program keeps the PATH it is given.** It no longer puts Homebrew's
+  folders ahead of the PATH Claude Code passes it, a leftover of the bash
+  version, which needed Homebrew's `jq`; it runs `security`, `curl` and
+  `git` from that PATH. On a Mac with a `curl` in `/opt/homebrew/bin` or
+  `/usr/local/bin`, the tests used to reach that real `curl` instead of
+  their stand-in. To update, recompile as step 2 says.
+- **The tests no longer need `jq`.** They build their input with `printf`;
+  macOS ships `jq` only from 15 on.
+- **The check says where to render**: inside one of the person's git
+  repositories, or a throwaway one after `git init`.
+
 ## 2026-12-06
 
 - **First public bundle.** A Swift program compiled at install, replacing

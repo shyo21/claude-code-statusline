@@ -114,7 +114,9 @@ not; the command in step 3 works under both.
    `%USERPROFILE%\.claude\themes\` and set `"theme": "custom:dark-ansi-gray"`
    in `settings.json`. If they already use a custom theme, tell them what it
    would replace.
-5. **Check.** Render once by hand from a git repository:
+5. **Check.** Render once by hand from inside a git repository: one of the
+   person's projects, or a throwaway folder after `git init` (the unzipped
+   bundle is not one):
 
    ```powershell
    '{"cwd":"' + ($PWD.Path -replace '\\','\\') + '","model":{"display_name":"Test"}}' |

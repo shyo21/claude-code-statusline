@@ -46,11 +46,12 @@ cat > "$T/bin/security" <<EOF
 [ -f "$T/cred" ] || exit 44
 cat "$T/cred"
 EOF
-# curl stand-in: records its arguments and stdin, writes $T/payload to -o and
+# curl stand-in: records its arguments, stdin and PATH, writes $T/payload to -o and
 # $T/headers to -D, and prints the code in $T/code.
 cat > "$T/bin/curl" <<EOF
 #!/bin/sh
 printf '%s\n' "\$@" > "$T/curl-args"
+printf '%s\n' "\$PATH" > "$T/curl-path"
 cat > "$T/curl-stdin"
 [ -f "$T/slow" ] && sleep 3
 while [ \$# -gt 0 ]; do
@@ -77,18 +78,22 @@ reset_cache() { rm -rf "$T/cache/claude-statusline"; mkdir -p "$UD"; }
 # Blocks the background poll a render may start, so renders stay offline.
 block_poll() { printf '%s 0\n' "$(( $(now) + 100000 ))" > "$UD/poll.state"; }
 
-# input <seven_day pct|-> <five_hour pct|->: session JSON for the sandbox repo
+# input <seven_day pct|-> <five_hour pct|-> [full|no-usage|no-input]: session JSON for the
+# sandbox repo. Built with printf, not jq: jq ships with macOS only from 15 on.
 input() {
-  local n; n=$(now)
-  jq -nc --arg cwd "$T/repo" --arg tr "$TR" --argjson n "$n" --arg s "$1" --arg f "$2" '
-    { cwd: $cwd, workspace: { current_dir: $cwd }, transcript_path: $tr,
-      model: { display_name: "Opus 5.5 (1M context)" }, effort: { level: "high" },
-      context_window: { used_percentage: 12.5,
-        current_usage: { input_tokens: 2000, cache_read_input_tokens: 120000, cache_creation_input_tokens: 3000 } },
-      prompt_cache: { expires_at: ($n + 1790) } }
-    + (if $s == "-" and $f == "-" then {} else { rate_limits: (
-        (if $s == "-" then {} else { seven_day: { used_percentage: ($s|tonumber), resets_at: ($n + 2*86400 + 3600) } } end)
-      + (if $f == "-" then {} else { five_hour: { used_percentage: ($f|tonumber), resets_at: ($n + 3*3600 + 1200) } } end)) } end)'
+  local n usage limits='' sep=''
+  n=$(now)
+  case ${3:-full} in
+    full) usage='{"input_tokens":2000,"cache_read_input_tokens":120000,"cache_creation_input_tokens":3000}' ;;
+    no-usage) usage=null ;;
+    no-input) usage='{"cache_read_input_tokens":120000,"cache_creation_input_tokens":3000}' ;;
+    *) echo "input: unknown shape $3" >&2; return 1 ;;
+  esac
+  if [ "$1" != - ]; then limits="\"seven_day\":{\"used_percentage\":$1,\"resets_at\":$((n + 2*86400 + 3600))}"; sep=,; fi
+  if [ "$2" != - ]; then limits="$limits$sep\"five_hour\":{\"used_percentage\":$2,\"resets_at\":$((n + 3*3600 + 1200))}"; fi
+  [ -n "$limits" ] && limits=",\"rate_limits\":{$limits}"
+  printf '{"cwd":"%s","workspace":{"current_dir":"%s"},"transcript_path":"%s","model":{"display_name":"Opus 5.5 (1M context)"},"effort":{"level":"high"},"context_window":{"used_percentage":12.5,"current_usage":%s},"prompt_cache":{"expires_at":%s}%s}' \
+    "$T/repo" "$T/repo" "$TR" "$usage" "$((n + 1790))" "$limits"
 }
 
 # --- render ---
@@ -103,9 +108,9 @@ check "cache tokens are shortened" has "$l2" "↓120\.0k ↑3\.0k \(29m\)"
 check "no rate_limits and no cache: no usage" lacks "$l2" "using"
 
 reset_cache; block_poll
-l2=$(run "$(input - - | jq -c '.context_window.current_usage = null')" | sed -n 2p)
+l2=$(run "$(input - - no-usage)" | sed -n 2p)
 check "no current_usage: no token values" has "$l2" " 12% \(-\) caching ↓- ↑-"
-l2=$(run "$(input - - | jq -c 'del(.context_window.current_usage.input_tokens)')" | sed -n 2p)
+l2=$(run "$(input - - no-input)" | sed -n 2p)
 check "a missing token part leaves no context tokens" has "$l2" " 12% \(-\) caching ↓120\.0k"
 
 reset_cache; block_poll
@@ -173,6 +178,7 @@ reset_cache
 refresh
 check "poll sends the token on stdin" grep -q "Authorization: Bearer tok-123" "$T/curl-stdin"
 check "the token is not in curl's arguments" not_grep "tok-123" "$T/curl-args"
+check "programs see PATH as given: the stand-ins come first" test "$(cut -d: -f1 "$T/curl-path")" = "$T/bin"
 check "poll writes the 7-day window" test "$(cut -f1 "$UD/usage-7d.tsv")" = 47
 check "poll writes the 5-hour window" test "$(cut -f1 "$UD/usage-5h.tsv")" = 23
 check "poll converts the reset time" test "$(cut -f2 "$UD/usage-5h.tsv")" = $((n + 7200))

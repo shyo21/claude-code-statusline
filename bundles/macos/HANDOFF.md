@@ -103,7 +103,9 @@ installs the Command Line Tools; that is the person's call.
 
    and set `"theme": "custom:dark-ansi-gray"` in `~/.claude/settings.json`.
    If they already use a custom theme, tell them what it would replace.
-5. **Check.** Render once by hand from a git repository:
+5. **Check.** Render once by hand from inside a git repository: one of the
+   person's projects, or a throwaway folder after `git init` (the unzipped
+   bundle is not one):
 
    ```sh
    echo '{"cwd":"'"$PWD"'","model":{"display_name":"Test"}}' | ~/.claude/statusline/claude-statusline

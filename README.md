@@ -7,8 +7,8 @@ An agent-ready two-line status line for [Claude Code](https://code.claude.com) o
 Download the zip for your OS from [Releases](https://github.com/shyo21/claude-code-statusline/releases/latest), unzip it, and hand the folder to your coding agent. Everything inside is written for the agent: it compiles the program on your machine, installs it, and checks it with you.
 
 ```
-user@host in repo/sub/dir on  main !? ⇡1 +12 -3
-Opus 5.5 high at █████    62% (124.2k) caching ↓120.0k ↑3.0k (29m) using ▉        12% (2h29m) ███▎     41% (2d23h)
+user@host in repo/sub/dir on  main !?⇡1 +12 -3
+Opus 5.5 high at █████    62% (124.2k) caching ↓120.0k ↑3.0k (29m) using █        12% (2h29m) ███▎     41% (2d23h4m)
 ```
 
 ## Quick Start
@@ -21,7 +21,7 @@ Opus 5.5 high at █████    62% (124.2k) caching ↓120.0k ↑3.0k (29m)
    - First install: *"Follow `HANDOFF.md` in this folder to install the status line."*
    - Updating: *"Read `CHANGELOG.md` and follow the 'Updating an earlier install' section of `HANDOFF.md`."*
 
-The agent asks whether you want the bundled Claude Code theme; everything else is installed as written, asking before it replaces anything.
+Before installing, the agent tells you how the usage part works (it reads Claude Code's login token and calls the endpoint behind `/usage`) and asks whether to go ahead. It also asks whether you want the bundled Claude Code theme; everything else is installed as written, asking before it replaces anything.
 
 ## What It Shows
 
@@ -49,7 +49,7 @@ Measured on an Apple Silicon Mac and a Windows 11 desktop (medians).
 
 - Claude Code (native on Windows, not WSL).
 - macOS: the Command Line Tools (`xcode-select --install`; a Mac where `git` works has them).
-- Windows: Windows 10 or 11 (.NET Framework 4.x is built in); Git for Windows for the git part.
+- Windows: Windows 10 or 11 (.NET Framework 4.x is built in; checked on Windows 11); Git for Windows for the git part and the tests.
 - A [Nerd Font](https://www.nerdfonts.com) in your terminal for the branch icon.
 
 ## Feedback & Contributing

@@ -10,11 +10,11 @@ second. The program is compiled here from `statusline.cs` with the C#
 compiler that ships with Windows (`csc.exe`); nothing else is installed.
 
 - First install: follow `HANDOFF.md` from the top.
-- The person installed an earlier copy: read the entries of `CHANGELOG.md`
-  newer than their copy, then follow the "Updating an earlier install"
-  section of `HANDOFF.md`.
+- The person installed an earlier copy: follow the "Updating an earlier
+  install" section of `HANDOFF.md`, which says how to find the installed
+  bundle's date.
 
-If an install or update fails, requires adapting steps for this Mac, or the
+If an install or update fails, requires adapting steps for this machine, or the
 person wants to share results, `FEEDBACK.md` guides opening a GitHub Issue
 (`https://github.com/shyo21/claude-code-statusline/issues`) and an optional
 linked PR after scrubbing personal values and getting explicit permission.

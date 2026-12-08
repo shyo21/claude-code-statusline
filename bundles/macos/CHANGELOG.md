@@ -20,6 +20,12 @@ Tell them, then follow the "Updating an earlier install" section of
   the person's git repositories, or a throwaway one after `git init`) and
   that it starts the first usage call; the theme step says why
   `dark-ansi-gray` brightens the connecting words.
+- **The installed changelog says which bundle is installed.** Step 2 now
+  copies `CHANGELOG.md` next to the program, and "Updating an earlier
+  install" reads it; an install without it came from 2026-12-06.
+- **The sample output matches a real render** (`!?⇡1`, `2d23h4m`), and the
+  theme step tells the person when the theme would switch their whole
+  interface to the ANSI palette.
 
 ## 2026-12-06
 

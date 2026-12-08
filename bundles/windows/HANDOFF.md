@@ -14,8 +14,8 @@ Two lines under the prompt, refreshed every few seconds, the same as the
 macOS bundle draws:
 
 ```
-user@host in repo/sub/dir on <branch icon> main !? ⇡1 +12 -3
-Opus 5.5 high at █████    62% (124.2k) caching ↓120.0k ↑3.0k (29m) using ▉        12% (2h29m) ███▎     41% (2d23h)
+user@host in repo/sub/dir on <branch icon> main !?⇡1 +12 -3
+Opus 5.5 high at █████    62% (124.2k) caching ↓120.0k ↑3.0k (29m) using █        12% (2h29m) ███▎     41% (2d23h4m)
 ```
 
 - Line 1: user and host, the directory (repository name plus the path inside
@@ -60,9 +60,9 @@ not want this, stop here: there is no switch to turn it off.
 | What | Why | Check |
 |---|---|---|
 | .NET Framework 4.x, built into Windows 10 and 11 | its `csc.exe` compiles the program | `Test-Path "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"` |
-| `git.exe` on PATH (Git for Windows) | the git part of line 1; without it that part is left out | `git --version` |
+| `git.exe` on PATH (Git for Windows) | the git part of line 1 (without it that part is left out), and the tests of step 1, which need git 2.28 or later | `git --version` |
 | Native Claude Code | the session JSON the program reads; a field an older version does not send (effort, cache expiry, usage) is left out of the line | `claude --version` |
-| A Nerd Font in the terminal | the branch glyph (U+F418) | the person sees a branch icon, not a box, in the check of step 5 |
+| A Nerd Font in the terminal | the branch glyph (U+F418) | `Write-Output ([char]0xF418)` in the person's terminal shows a branch icon, not a box |
 
 Nothing else is installed. Claude Code runs the status line command through
 Git Bash when Git for Windows is installed and through PowerShell when it is
@@ -73,7 +73,7 @@ not; the command in step 3 works under both.
 1. **Test.** In this folder:
 
    ```powershell
-   powershell -NoProfile -ExecutionPolicy Bypass -File .\statusline.test.ps1
+   powershell -NoProfile -ExecutionPolicy Bypass -File statusline.test.ps1
    ```
 
    It compiles the program into a temporary folder and runs it against its
@@ -86,7 +86,10 @@ not; the command in step 3 works under both.
    New-Item -ItemType Directory -Force "$HOME\.claude\statusline" | Out-Null
    & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /optimize `
      "/out:$HOME\.claude\statusline\claude-statusline.exe" .\statusline.cs
+   Copy-Item .\CHANGELOG.md "$HOME\.claude\statusline\"
    ```
+
+   The copy of `CHANGELOG.md` tells a later update which bundle is installed.
 
 3. **Settings.** If `%USERPROFILE%\.claude\settings.json` already has a
    `statusLine`, show it to the person and ask before replacing it; keep the
@@ -103,24 +106,44 @@ not; the command in step 3 works under both.
    }
    ```
 
+   If that path has a space (a profile folder such as `C:\Users\Jane Doe`),
+   Git Bash cuts the command there and nothing is drawn. Use the path's short
+   (8.3) form instead, which has no space and runs under Git Bash and
+   PowerShell alike:
+
+   ```powershell
+   (New-Object -ComObject Scripting.FileSystemObject).GetFile("$HOME\.claude\statusline\claude-statusline.exe").ShortPath -replace '\\','/'
+   ```
+
+   If the short form still has a space, that drive keeps no short names: stop
+   and tell the person.
+
    `padding: 0` keeps the lines flush left; `refreshInterval: 5` redraws every
    five seconds, which keeps the cache expiry and reset times moving.
 4. **Theme (ask).** Claude Code draws the status line in its dim text color,
    and the connecting words (`in`, `on`, `at`, `caching`, `using`) are drawn
-   in palette color 7. Under the default `dark-ansi` theme
+   in palette color 7. Under Claude Code's `dark-ansi` theme
    Claude Code adds faint (SGR 2) to that dim color, which fades these words
    to gray as well. The shipped theme `dark-ansi-gray` only sets the dim color
    (`inactive`) to color 246 of the 256-color palette, which gets no faint, so
-   the words show plain white. Ask the person whether
-   they want it. If yes, copy `theme\dark-ansi-gray.json` to
-   `%USERPROFILE%\.claude\themes\` and set `"theme": "custom:dark-ansi-gray"`
-   in `settings.json`. If they already use a custom theme, tell them what it
+   the words show plain white. The theme is `dark-ansi` with that one change:
+   if the person uses another theme (Claude Code's `dark`, `light` and the
+   rest), tell them it also switches the whole interface to the ANSI palette.
+   Ask the person whether they want it. If yes:
+
+   ```powershell
+   New-Item -ItemType Directory -Force "$HOME\.claude\themes" | Out-Null
+   Copy-Item theme\dark-ansi-gray.json "$HOME\.claude\themes\"
+   ```
+
+   and set `"theme": "custom:dark-ansi-gray"` in `settings.json`. If they already use a custom theme, tell them what it
    would replace.
 5. **Check.** Render once by hand from inside a git repository: one of the
    person's projects, or a throwaway folder after `git init` (the unzipped
    bundle is not one):
 
    ```powershell
+   [Console]::InputEncoding = [Console]::OutputEncoding = $OutputEncoding = [Text.UTF8Encoding]::new($false)
    '{"cwd":"' + ($PWD.Path -replace '\\','\\') + '","model":{"display_name":"Test"}}' |
      & "$HOME\.claude\statusline\claude-statusline.exe"
    ```
@@ -139,8 +162,10 @@ Report what you installed and how you checked it.
 
 ## Updating an earlier install
 
-Read the entries of `CHANGELOG.md` newer than the person's copy and tell them
-what changed. Then run step 1 and recompile as step 2 says. If Windows
+Read the entries of `CHANGELOG.md` newer than the installed copy,
+`%USERPROFILE%\.claude\statusline\CHANGELOG.md`, and tell the person what
+changed. An install without that copy came from the 2026-12-06 bundle, the
+only earlier one. Then run step 1 and recompile as step 2 says. If Windows
 refuses to replace the program because a session is drawing with it at that
 moment, run the compile again. Apply any settings change the entries name.
 Report what you replaced.
@@ -150,6 +175,7 @@ Report what you replaced.
 | Path | Holds |
 |---|---|
 | `%USERPROFILE%\.claude\statusline\claude-statusline.exe` | the program |
+| `%USERPROFILE%\.claude\statusline\CHANGELOG.md` | the installed bundle's changelog |
 | `%LOCALAPPDATA%\claude-statusline\` (or `%XDG_CACHE_HOME%\claude-statusline\`) | `usage-7d.tsv` and `usage-5h.tsv` (percent, reset, observed at), `poll.state`, `last-error` (why the last usage call failed), `merge-error`, and `git\` (per-session git results reused by idle sessions for up to five minutes; one file per session transcript, so a render without a transcript, like the check, makes none) |
 
 ## Uninstall

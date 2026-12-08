@@ -16,8 +16,10 @@ Tell them, then follow the "Updating an earlier install" section of
   their stand-in. To update, recompile as step 2 says.
 - **The tests no longer need `jq`.** They build their input with `printf`;
   macOS ships `jq` only from 15 on.
-- **The check says where to render**: inside one of the person's git
-  repositories, or a throwaway one after `git init`.
+- **Clearer install steps.** The check says where to render (inside one of
+  the person's git repositories, or a throwaway one after `git init`) and
+  that it starts the first usage call; the theme step says why
+  `dark-ansi-gray` brightens the connecting words.
 
 ## 2026-12-06
 

@@ -8,9 +8,11 @@ Tell them, then follow the "Updating an earlier install" section of
 
 ## 2026-12-08
 
-- **The check says where to render**: inside one of the person's git
-  repositories, or a throwaway one after `git init`. Nothing to change in
-  an existing install.
+- **Clearer install steps.** The check says where to render (inside one of
+  the person's git repositories, or a throwaway one after `git init`) and
+  that it starts the first usage call; the theme step says why
+  `dark-ansi-gray` brightens the connecting words. Nothing to change in an
+  existing install.
 
 ## 2026-12-06
 

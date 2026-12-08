@@ -7,8 +7,8 @@
 [Releases](https://github.com/shyo21/claude-code-statusline/releases/latest) 에서 OS 에 맞는 zip 을 받아 풀고, 그 폴더를 코딩 에이전트에게 넘기면 됩니다. 폴더 안의 문서는 모두 에이전트가 읽도록 쓰였습니다. 에이전트가 프로그램을 그 컴퓨터에서 컴파일해 설치하고, 사람과 함께 확인합니다.
 
 ```
-user@host in repo/sub/dir on  main !? ⇡1 +12 -3
-Opus 5.5 high at █████    62% (124.2k) caching ↓120.0k ↑3.0k (29m) using ▉        12% (2h29m) ███▎     41% (2d23h)
+user@host in repo/sub/dir on  main !?⇡1 +12 -3
+Opus 5.5 high at █████    62% (124.2k) caching ↓120.0k ↑3.0k (29m) using █        12% (2h29m) ███▎     41% (2d23h4m)
 ```
 
 ## 빠른 시작
@@ -21,7 +21,7 @@ Opus 5.5 high at █████    62% (124.2k) caching ↓120.0k ↑3.0k (29m)
    - 처음 설치: *"이 폴더의 `HANDOFF.md` 를 따라 상태줄을 설치해 줘."*
    - 업데이트: *"`CHANGELOG.md` 를 읽고 `HANDOFF.md` 의 'Updating an earlier install' 절을 따라 줘."*
 
-에이전트는 함께 든 Claude Code 테마를 쓸지만 묻고, 나머지는 적힌 대로 설치합니다. 기존 설정을 바꿔야 할 때는 먼저 묻습니다.
+설치 전에 에이전트가 사용량 부분이 어떻게 도는지(Claude Code 로그인 토큰을 읽어 `/usage` 가 쓰는 주소를 부름) 알리고 진행할지 묻습니다. 함께 든 Claude Code 테마를 쓸지도 묻고, 나머지는 적힌 대로 설치합니다. 기존 설정을 바꿔야 할 때는 먼저 묻습니다.
 
 ## 표시 항목
 
@@ -49,7 +49,7 @@ Apple Silicon Mac 과 Windows 11 데스크톱에서 잰 중앙값입니다.
 
 - Claude Code. Windows 에서는 WSL 이 아닌 네이티브 판이어야 합니다.
 - macOS: Command Line Tools(`xcode-select --install`). `git` 이 도는 Mac 이면 이미 있습니다.
-- Windows: Windows 10 또는 11(.NET Framework 4.x 는 기본으로 들어 있습니다). git 부분을 보려면 Git for Windows 가 필요합니다.
+- Windows: Windows 10 또는 11(.NET Framework 4.x 는 기본으로 들어 있고, Windows 11 에서 확인했습니다). git 부분과 테스트에는 Git for Windows 가 필요합니다.
 - 브랜치 아이콘을 보려면 터미널에 [Nerd Font](https://www.nerdfonts.com) 가 있어야 합니다.
 
 ## 피드백과 기여

@@ -13,8 +13,8 @@ could not verify.
 Two lines under the prompt, refreshed every few seconds:
 
 ```
-user@host in repo/sub/dir on <branch icon> main !? ⇡1 +12 -3
-Opus 5.5 high at █████    62% (124.2k) caching ↓120.0k ↑3.0k (29m) using ▉        12% (2h29m) ███▎     41% (2d23h)
+user@host in repo/sub/dir on <branch icon> main !?⇡1 +12 -3
+Opus 5.5 high at █████    62% (124.2k) caching ↓120.0k ↑3.0k (29m) using █        12% (2h29m) ███▎     41% (2d23h4m)
 ```
 
 - Line 1: user and host, the directory (repository name plus the path inside
@@ -48,8 +48,8 @@ The usage part reads Claude Code's own login token from the macOS Keychain
 when no session has brought a fresher value for five minutes or a reset time
 has passed, at most once every five minutes across all sessions, and it backs
 off after a failure. The token goes to `curl` on stdin, never in its
-arguments. If the person does not want this, stop here: there is no switch
-to turn it off.
+arguments. Ask whether to go on. If the person does not want this, stop
+here: there is no switch to turn it off.
 
 ## Requirements
 
@@ -73,7 +73,10 @@ installs the Command Line Tools; that is the person's call.
    ```sh
    mkdir -p ~/.claude/statusline
    swiftc -O -swift-version 5 -o ~/.claude/statusline/claude-statusline statusline.swift
+   cp CHANGELOG.md ~/.claude/statusline/
    ```
+
+   The copy of `CHANGELOG.md` tells a later update which bundle is installed.
 
 3. **Settings.** If `~/.claude/settings.json` already has a `statusLine`, show
    it to the person and ask before replacing it; keep the old block in the
@@ -92,11 +95,14 @@ installs the Command Line Tools; that is the person's call.
    five seconds, which keeps the cache expiry and reset times moving.
 4. **Theme (ask).** Claude Code draws the status line in its dim text color,
    and the connecting words (`in`, `on`, `at`, `caching`, `using`) are drawn
-   in palette color 7. Under the default `dark-ansi` theme
+   in palette color 7. Under Claude Code's `dark-ansi` theme
    Claude Code adds faint (SGR 2) to that dim color, which fades these words
    to gray as well. The shipped theme `dark-ansi-gray` only sets the dim color
    (`inactive`) to color 246 of the 256-color palette, which gets no faint, so
-   the words show plain white. Ask the person whether they want it. If yes:
+   the words show plain white. The theme is `dark-ansi` with that one change:
+   if the person uses another theme (Claude Code's `dark`, `light` and the
+   rest), tell them it also switches the whole interface to the ANSI palette.
+   Ask the person whether they want it. If yes:
 
    ```sh
    mkdir -p ~/.claude/themes
@@ -126,10 +132,12 @@ Report what you installed and how you checked it.
 
 ## Updating an earlier install
 
-Read the entries of `CHANGELOG.md` newer than the person's copy and tell them
-what changed. Then run step 1, recompile as step 2 says (the new binary
-replaces the old one in place; running sessions pick it up at their next
-redraw), and apply any settings change the entries name. Report what you
+Read the entries of `CHANGELOG.md` newer than the installed copy,
+`~/.claude/statusline/CHANGELOG.md`, and tell the person what changed. An
+install without that copy came from the 2026-12-06 bundle, the only earlier
+one. Then run step 1 and step 2 (compile, then copy `CHANGELOG.md`; the new
+binary replaces the old one in place, and running sessions pick it up at
+their next redraw), and apply any settings change the entries name. Report what you
 replaced.
 
 ## Where things are
@@ -137,6 +145,7 @@ replaced.
 | Path | Holds |
 |---|---|
 | `~/.claude/statusline/claude-statusline` | the program |
+| `~/.claude/statusline/CHANGELOG.md` | the installed bundle's changelog |
 | `~/.cache/claude-statusline/` (or `$XDG_CACHE_HOME/claude-statusline/`) | `usage-7d.tsv` and `usage-5h.tsv` (percent, reset, observed at), `poll.state`, `last-error` (why the last usage call failed), `merge-error`, and `git/` (per-session git results reused by idle sessions for up to five minutes; one file per session transcript, so a render without a transcript, like the check, makes none) |
 
 ## Uninstall

@@ -10,9 +10,9 @@ second. The program is compiled here from `statusline.swift` with the
 Command Line Tools' `swiftc`; nothing else is installed.
 
 - First install: follow `HANDOFF.md` from the top.
-- The person installed an earlier copy: read the entries of `CHANGELOG.md`
-  newer than their copy, then follow the "Updating an earlier install"
-  section of `HANDOFF.md`.
+- The person installed an earlier copy: follow the "Updating an earlier
+  install" section of `HANDOFF.md`, which says how to find the installed
+  bundle's date.
 
 If an install or update fails, requires adapting steps for this Mac, or the
 person wants to share results, `FEEDBACK.md` guides opening a GitHub Issue

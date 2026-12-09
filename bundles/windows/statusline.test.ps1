@@ -99,7 +99,7 @@ static class Stub { static int Main(string[] a) {
     }
     if ($S -ne $null -or $F -ne $null) {
       $rl = @{}
-      if ($S -ne $null) { $rl.seven_day = @{ used_percentage = $S; resets_at = $n + 2 * 86400 + 3600 } }
+      if ($S -ne $null) { $rl.seven_day = @{ used_percentage = $S; resets_at = $n + 2 * 86400 + 5400 } }
       if ($F -ne $null) { $rl.five_hour = @{ used_percentage = $F; resets_at = $n + 3 * 3600 + 1200 } }
       $o.rate_limits = $rl
     }

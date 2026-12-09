@@ -34,7 +34,8 @@ BUNDLES = {
         "CHANGELOG.md",
         "HANDOFF.md",
         "statusline.swift",
-    ) + entries("bundles/macos", "statusline.test.sh", mode=0o755),
+        "install.py",
+    ) + entries("bundles/macos", "statusline.test.sh", "install.sh", mode=0o755),
     "windows": SHARED + entries(
         "bundles/windows",
         "README.md",
@@ -42,6 +43,7 @@ BUNDLES = {
         "HANDOFF.md",
         "statusline.cs",
         "statusline.test.ps1",
+        "install.ps1",
     ),
 }
 

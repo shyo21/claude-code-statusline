@@ -4,7 +4,7 @@
 
 An agent-ready two-line status line for [Claude Code](https://code.claude.com) on macOS and Windows.
 
-Download the zip for your OS from [Releases](https://github.com/shyo21/claude-code-statusline/releases/latest), unzip it, and hand the folder to your coding agent. Everything inside is written for the agent: it compiles the program on your machine, installs it, and checks it with you.
+Download the zip for your OS from [Releases](https://github.com/shyo21/claude-code-statusline/releases/latest), unzip it, and hand the folder to your coding agent. Everything inside is written for the agent: it runs the bundle's installer, which tests and compiles the program on your machine, installs it and checks it, and the agent confirms the result with you.
 
 ```
 user@host in repo/sub/dir on  main !?⇡1 +12 -3
@@ -19,9 +19,9 @@ Opus 5.5 high at █████    62% (124.2k) caching ↓120.0k ↑3.0k (29m)
 2. Unzip it anywhere.
 3. Tell your agent:
    - First install: *"Follow `HANDOFF.md` in this folder to install the status line."*
-   - Updating: *"Read `CHANGELOG.md` and follow the 'Updating an earlier install' section of `HANDOFF.md`."*
+   - Updating: *"Follow the 'Updating an earlier install' section of `HANDOFF.md` in this folder."*
 
-Before installing, the agent tells you how the usage part works (it reads Claude Code's login token and calls the endpoint behind `/usage`) and asks whether to go ahead. It also asks whether you want the bundled Claude Code theme; everything else is installed as written, asking before it replaces anything.
+Before installing, the agent tells you how the usage part works (it reads Claude Code's login token and calls the endpoint behind `/usage`) and asks whether to go ahead. It also asks whether you want the bundled Claude Code theme. The installer (`install.sh` on macOS, `install.ps1` on Windows) does the rest and stops before replacing anything someone else set, so the agent can ask you.
 
 ## What It Shows
 
@@ -61,8 +61,8 @@ Both bundles include `FEEDBACK.md`. Share feedback or bug reports on [GitHub Iss
 | Path | Description |
 |---|---|
 | `bundles/shared/` | `FEEDBACK.md` and the optional Claude Code theme `dark-ansi-gray` |
-| `bundles/macos/` | `statusline.swift`, its tests, and the agent's install brief |
-| `bundles/windows/` | `statusline.cs`, its tests, and the agent's install brief |
+| `bundles/macos/` | `statusline.swift`, its tests, the installer (`install.sh`, `install.py`), and the agent's install brief |
+| `bundles/windows/` | `statusline.cs`, its tests, the installer (`install.ps1`), and the agent's install brief |
 | `build.py` | builds both zips into `dist/<date>/` (published via GitHub Releases) |
 
 ## License

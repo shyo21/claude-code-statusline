@@ -4,7 +4,7 @@
 
 [Claude Code](https://code.claude.com) 에 두 줄짜리 상태줄을 붙이는 묶음입니다. macOS 와 Windows 를 지원하고, 코딩 에이전트에게 넘겨 설치하도록 만들었습니다.
 
-[Releases](https://github.com/shyo21/claude-code-statusline/releases/latest) 에서 OS 에 맞는 zip 을 받아 풀고, 그 폴더를 코딩 에이전트에게 넘기면 됩니다. 폴더 안의 문서는 모두 에이전트가 읽도록 쓰였습니다. 에이전트가 프로그램을 그 컴퓨터에서 컴파일해 설치하고, 사람과 함께 확인합니다.
+[Releases](https://github.com/shyo21/claude-code-statusline/releases/latest) 에서 OS 에 맞는 zip 을 받아 풀고, 그 폴더를 코딩 에이전트에게 넘기면 됩니다. 폴더 안의 문서는 모두 에이전트가 읽도록 쓰였습니다. 에이전트가 묶음의 설치 스크립트를 돌리면, 스크립트가 그 컴퓨터에서 프로그램을 테스트하고 컴파일해 설치하고 확인합니다. 결과는 에이전트가 사람과 함께 봅니다.
 
 ```
 user@host in repo/sub/dir on  main !?⇡1 +12 -3
@@ -19,9 +19,9 @@ Opus 5.5 high at █████    62% (124.2k) caching ↓120.0k ↑3.0k (29m)
 2. 아무 곳에나 압축을 풉니다.
 3. 에이전트에게 이렇게 말합니다.
    - 처음 설치: *"이 폴더의 `HANDOFF.md` 를 따라 상태줄을 설치해 줘."*
-   - 업데이트: *"`CHANGELOG.md` 를 읽고 `HANDOFF.md` 의 'Updating an earlier install' 절을 따라 줘."*
+   - 업데이트: *"이 폴더의 `HANDOFF.md` 에서 'Updating an earlier install' 절을 따라 줘."*
 
-설치 전에 에이전트가 사용량 부분이 어떻게 도는지(Claude Code 로그인 토큰을 읽어 `/usage` 가 쓰는 주소를 부름) 알리고 진행할지 묻습니다. 함께 든 Claude Code 테마를 쓸지도 묻고, 나머지는 적힌 대로 설치합니다. 기존 설정을 바꿔야 할 때는 먼저 묻습니다.
+설치 전에 에이전트가 사용량 부분이 어떻게 도는지(Claude Code 로그인 토큰을 읽어 `/usage` 가 쓰는 주소를 부름) 알리고 진행할지 묻습니다. 함께 든 Claude Code 테마를 쓸지도 묻습니다. 나머지는 설치 스크립트(macOS 는 `install.sh`, Windows 는 `install.ps1`)가 하고, 다른 사람이 정해 둔 설정을 바꿔야 할 때는 멈춰서 에이전트가 묻게 합니다.
 
 ## 표시 항목
 
@@ -61,8 +61,8 @@ Apple Silicon Mac 과 Windows 11 데스크톱에서 잰 중앙값입니다.
 | 경로 | 내용 |
 |---|---|
 | `bundles/shared/` | `FEEDBACK.md` 와 선택 사항인 Claude Code 테마 `dark-ansi-gray` |
-| `bundles/macos/` | `statusline.swift`, 그 테스트, 에이전트용 설치 안내 |
-| `bundles/windows/` | `statusline.cs`, 그 테스트, 에이전트용 설치 안내 |
+| `bundles/macos/` | `statusline.swift`, 그 테스트, 설치 스크립트(`install.sh`, `install.py`), 에이전트용 설치 안내 |
+| `bundles/windows/` | `statusline.cs`, 그 테스트, 설치 스크립트(`install.ps1`), 에이전트용 설치 안내 |
 | `build.py` | 두 zip 을 `dist/<date>/` 에 만듭니다. GitHub Releases 로 배포합니다 |
 
 ## 라이선스

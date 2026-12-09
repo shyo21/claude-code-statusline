@@ -89,7 +89,7 @@ input() {
     no-input) usage='{"cache_read_input_tokens":120000,"cache_creation_input_tokens":3000}' ;;
     *) echo "input: unknown shape $3" >&2; return 1 ;;
   esac
-  if [ "$1" != - ]; then limits="\"seven_day\":{\"used_percentage\":$1,\"resets_at\":$((n + 2*86400 + 3600))}"; sep=,; fi
+  if [ "$1" != - ]; then limits="\"seven_day\":{\"used_percentage\":$1,\"resets_at\":$((n + 2*86400 + 5400))}"; sep=,; fi
   if [ "$2" != - ]; then limits="$limits$sep\"five_hour\":{\"used_percentage\":$2,\"resets_at\":$((n + 3*3600 + 1200))}"; fi
   [ -n "$limits" ] && limits=",\"rate_limits\":{$limits}"
   printf '{"cwd":"%s","workspace":{"current_dir":"%s"},"transcript_path":"%s","model":{"display_name":"Opus 5.5 (1M context)"},"effort":{"level":"high"},"context_window":{"used_percentage":12.5,"current_usage":%s},"prompt_cache":{"expires_at":%s}%s}' \

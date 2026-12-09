@@ -6,6 +6,23 @@ earlier copy, the entries newer than their copy say what changed and why.
 Tell them, then follow the "Updating an earlier install" section of
 `HANDOFF.md`.
 
+## 2026-12-09
+
+- **`install.ps1` installs and updates (new).** It runs the tests, compiles
+  the program, copies `CHANGELOG.md` next to it, sets `statusLine` in
+  `settings.json` (keeping a copy of the file first, and writing it with
+  two-space indents), uses the short path when the profile folder has a
+  space, installs the theme when the person wants it, and renders once to
+  check. Before changing anything it stops on what needs the person: the
+  usage part and the theme on a first install, a `statusLine` that runs
+  another command, an edited theme file. A program a session is drawing with
+  is moved aside instead of failing the update. Nothing is compiled or
+  edited by hand any more; `HANDOFF.md` says what to ask and how to run it.
+  It runs on the Windows PowerShell built into Windows.
+- **A test no longer fails when a render takes a second.** The test of the
+  7-day reset set it exactly 2 days and 1 hour ahead, so a render one second
+  later drew `2d0h59m` and failed. It now sets 2 days 1 hour 30 minutes.
+
 ## 2026-12-08
 
 - **Clearer install steps.** The check says where to render (inside one of

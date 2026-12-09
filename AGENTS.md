@@ -9,8 +9,11 @@ Every file packaged into the release zips lives directly under `bundles/`.
   `README.ko.md` (Korean) are public-facing for humans and must stay in sync.
 - **Layout.**
   - `bundles/shared/`: files in both bundles (`FEEDBACK.md`, `theme/`).
-  - `bundles/macos/`: `statusline.swift`, its tests, and the agent docs.
-  - `bundles/windows/`: `statusline.cs`, its tests, and the agent docs.
+  - `bundles/macos/`: `statusline.swift`, its tests, the installer
+    (`install.sh` runs `install.py`), and the agent docs.
+  - `bundles/windows/`: `statusline.cs`, its tests, the installer
+    (`install.ps1`, Windows PowerShell 5.1 and ASCII only), and the agent
+    docs.
   - `build.py` packages `bundles/` into
     `dist/<date>/claude-code-statusline-<os>.zip` with no dependencies. A
     file under `bundles/` that no zip includes fails the build.
@@ -43,8 +46,15 @@ Every file packaged into the release zips lives directly under `bundles/`.
   GitHub Release tagged `<date>`.
 - **Changelog.** Every change a recipient must act on gets a dated entry in
   each affected bundle's `CHANGELOG.md`.
-- **main is live.** The maintainer's machine builds from `main` on every
-  merge: keep it releasable.
+- **Installers.** The installers do every install and update step and stop
+  (exit 2, `STOP`/`NEXT`) on what needs the person: the agent docs only say
+  what to ask and how to run them. A change to what gets installed lands in
+  both installers. Check an installer change by running it in an isolated
+  home (`HOME` on macOS, `USERPROFILE` on Windows) through a first install, a
+  rerun that changes nothing, and each stop.
+- **Releasing.** The maintainer fixes on a branch, tests, installs the built
+  zip on their own machines with the installer, checks it, then merges and
+  releases. Merging changes nothing on any machine.
 - **Feedback and PRs (`bundles/shared/FEEDBACK.md`).** Agents help file
   GitHub Issues and optional linked PRs, scrubbing personal values and
   getting explicit permission first. Never commit third-party private data

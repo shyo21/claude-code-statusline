@@ -212,7 +212,8 @@ function Get-Plan($Data) {
 function Get-SkillStamp {
     if (-not (Test-Path -LiteralPath $SkillStamp)) { return $null }
     try { $data = (Read-Text $SkillStamp) | ConvertFrom-Json } catch {
-        Stop-Install "$SkillStamp is not JSON ($($_.Exception.Message))" 'show it to the person; this installer wrote it, and it can be deleted'
+        # The parser's message can span lines, and a line break would split the STOP line from NEXT.
+        Stop-Install "$SkillStamp is not JSON ($(($_.Exception.Message -replace '\s+', ' ').Trim()))" 'show it to the person; this installer wrote it, and it can be deleted'
     }
     if ($data -isnot [Management.Automation.PSCustomObject]) {
         Stop-Install "$SkillStamp is not an object" 'show it to the person; this installer wrote it, and it can be deleted'

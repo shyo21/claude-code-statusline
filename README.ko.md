@@ -23,6 +23,8 @@ Opus 5.5 high at █████    62% (124.2k) caching ↓120.0k ↑3.0k (29m)
 
 설치 전에 에이전트가 사용량 부분이 어떻게 도는지(Claude Code 로그인 토큰을 읽어 `/usage` 가 쓰는 주소를 부름) 알리고 진행할지 묻습니다. 함께 든 Claude Code 테마를 쓸지도 묻습니다. 나머지는 설치 스크립트(macOS 는 `install.sh`, Windows 는 `install.ps1`)가 하고, 다른 사람이 정해 둔 설정을 바꿔야 할 때는 멈춰서 에이전트가 묻게 합니다.
 
+2026-12-09 보다 새 묶음으로 설치했다면, 그다음 업데이트부터는 내려받을 필요가 없습니다. 에이전트에게 *"상태줄 업데이트해 줘."* 라고 하면 `claude-code-statusline-update` 스킬이 최신 릴리스를 확인하고, 설치된 것과 다를 때만 설치합니다.
+
 ## 표시 항목
 
 | 줄 | 내용 |
@@ -60,10 +62,10 @@ Apple Silicon Mac 과 Windows 11 데스크톱에서 잰 중앙값입니다.
 
 | 경로 | 내용 |
 |---|---|
-| `bundles/shared/` | `FEEDBACK.md` 와 선택 사항인 Claude Code 테마 `dark-ansi-gray` |
-| `bundles/macos/` | `statusline.swift`, 그 테스트, 설치 스크립트(`install.sh`, `install.py`), 에이전트용 설치 안내 |
-| `bundles/windows/` | `statusline.cs`, 그 테스트, 설치 스크립트(`install.ps1`), 에이전트용 설치 안내 |
-| `build.py` | 두 zip 을 `dist/<date>/` 에 만듭니다. GitHub Releases 로 배포합니다 |
+| `bundles/shared/` | `FEEDBACK.md`, 선택 사항인 Claude Code 테마 `dark-ansi-gray`, 업데이트 스킬 `claude-code-statusline-update` |
+| `bundles/macos/` | `statusline.swift`, 그 테스트, 설치 스크립트(`install.sh`, `install.py`), 업데이트 스킬의 `fetch.py` 와 그 테스트, 에이전트용 설치 안내 |
+| `bundles/windows/` | `statusline.cs`, 그 테스트, 설치 스크립트(`install.ps1`), 업데이트 스킬의 `fetch.ps1` 과 그 테스트, 에이전트용 설치 안내 |
+| `build.py` | 두 zip 을 `dist/<date>/` 에 만들고, 업데이트 스킬이 설치된 판과 비교할 빌드 해시를 넣습니다. GitHub Releases 로 배포합니다 |
 
 ## 라이선스
 

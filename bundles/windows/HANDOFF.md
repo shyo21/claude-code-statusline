@@ -99,12 +99,16 @@ not; the command in step 3 works under both.
    first install without `-Theme`, a `statusLine` in
    `%USERPROFILE%\.claude\settings.json` that runs another command
    (`-Yes statusline`), and a `themes\dark-ansi-gray.json` that differs from
-   this bundle's or is a link (`-Yes theme-file`). Then it runs
+   this bundle's or is a link (`-Yes theme-file`). It also stops on an edited
+   file of the update skill (`-Yes skill`) and on files in that skill's
+   folder this bundle never shipped (`-Yes skill-folder`). Then it runs
    `statusline.test.ps1` (its own cache, credentials, git repository and a
    stand-in for `curl.exe`; the person's cache, credentials and network are
    not touched), compiles the program to
    `%USERPROFILE%\.claude\statusline\claude-statusline.exe`, copies
-   `CHANGELOG.md` next to it, sets this in `settings.json`:
+   `CHANGELOG.md` next to it, puts the update skill
+   (`skill\claude-code-statusline-update\`) in
+   `%USERPROFILE%\.claude\skills\`, sets this in `settings.json`:
 
    ```json
    "statusLine": {
@@ -121,8 +125,9 @@ not; the command in step 3 works under both.
    `refreshInterval: 5` redraws every five seconds, which keeps the cache
    expiry and reset times moving). It sets
    `"theme": "custom:dark-ansi-gray"` and copies the theme when asked, writes
-   `settings.json` with two-space indents as Claude Code does, and renders
-   once in a throwaway git repository. That render is live: with no usage
+   `settings.json` with two-space indents as Claude Code does, renders once
+   in a throwaway git repository, and then keeps the bundle's `build.json`
+   next to the program. That render is live: with no usage
    value cached yet, it also starts the first usage call in the background.
 3. **Read what it prints.** One line per step:
 
@@ -156,6 +161,13 @@ program: a session drawing with the old one at that moment keeps it until it
 ends, and the next run clears it. Tell the person what the entries say and
 report what it replaced.
 
+The installer also puts the `claude-code-statusline-update` skill in
+`%USERPROFILE%\.claude\skills\claude-code-statusline-update\`: asked to
+update the status line, an agent downloads the latest release, checks it
+against what is installed, and follows this section from the new folder only
+when the release differs. Tell the person that from now on asking an agent
+to update the status line is enough.
+
 ## Where things are
 
 | Path | Holds |
@@ -163,6 +175,9 @@ report what it replaced.
 | `%USERPROFILE%\.claude\statusline\claude-statusline.exe` | the program |
 | `%USERPROFILE%\.claude\statusline\CHANGELOG.md` | the installed bundle's changelog |
 | `%USERPROFILE%\.claude\statusline\source.sha256` | the hash of the source the program was compiled from; a rerun with the same source skips the compile |
+| `%USERPROFILE%\.claude\statusline\build.json` | the installed bundle's build id, which the update skill compares with the latest release's |
+| `%USERPROFILE%\.claude\skills\claude-code-statusline-update\` | the update skill: `SKILL.md` and `fetch.ps1` (under `CLAUDE_CONFIG_DIR` when that is set) |
+| `%USERPROFILE%\.claude\statusline\skill.json` | the hashes of the skill files the installer last wrote; a copy matching neither them nor the bundle's was edited, and the installer stops on it |
 | `%USERPROFILE%\claude-statusline-backup-<date>\` | what the installer replaced that day, at its place under the profile folder; the first copy of the day stays |
 | `%LOCALAPPDATA%\claude-statusline\` (or `%XDG_CACHE_HOME%\claude-statusline\`) | `usage-7d.tsv` and `usage-5h.tsv` (percent, reset, observed at), `poll.state`, `last-error` (why the last usage call failed), `merge-error`, and `git\` (per-session git results reused by idle sessions for up to five minutes; one file per session transcript, so a render without a transcript, like the check, makes none) |
 
@@ -170,5 +185,6 @@ report what it replaced.
 
 Remove the `statusLine` block (and the `theme` line, if the installer set it) from
 `settings.json`, then delete `%USERPROFILE%\.claude\statusline\`,
+`%USERPROFILE%\.claude\skills\claude-code-statusline-update\`,
 `%USERPROFILE%\.claude\themes\dark-ansi-gray.json` and
 `%LOCALAPPDATA%\claude-statusline\`. Ask first.

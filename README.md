@@ -23,6 +23,8 @@ Opus 5.5 high at █████    62% (124.2k) caching ↓120.0k ↑3.0k (29m)
 
 Before installing, the agent tells you how the usage part works (it reads Claude Code's login token and calls the endpoint behind `/usage`) and asks whether to go ahead. It also asks whether you want the bundled Claude Code theme. The installer (`install.sh` on macOS, `install.ps1` on Windows) does the rest and stops before replacing anything someone else set, so the agent can ask you.
 
+Once installed from a bundle newer than 2026-12-09, later updates need no download: ask your agent *"Update the status line."* Its `claude-code-statusline-update` skill checks the latest release and installs it only when it differs from yours.
+
 ## What It Shows
 
 | Line | Contents |
@@ -60,10 +62,10 @@ Both bundles include `FEEDBACK.md`. Share feedback or bug reports on [GitHub Iss
 
 | Path | Description |
 |---|---|
-| `bundles/shared/` | `FEEDBACK.md` and the optional Claude Code theme `dark-ansi-gray` |
-| `bundles/macos/` | `statusline.swift`, its tests, the installer (`install.sh`, `install.py`), and the agent's install brief |
-| `bundles/windows/` | `statusline.cs`, its tests, the installer (`install.ps1`), and the agent's install brief |
-| `build.py` | builds both zips into `dist/<date>/` (published via GitHub Releases) |
+| `bundles/shared/` | `FEEDBACK.md`, the optional Claude Code theme `dark-ansi-gray`, and the update skill `claude-code-statusline-update` |
+| `bundles/macos/` | `statusline.swift`, its tests, the installer (`install.sh`, `install.py`), the update skill's `fetch.py` and its tests, and the agent's install brief |
+| `bundles/windows/` | `statusline.cs`, its tests, the installer (`install.ps1`), the update skill's `fetch.ps1` and its tests, and the agent's install brief |
+| `build.py` | builds both zips into `dist/<date>/` (published via GitHub Releases), each with the build hash the update skill compares with the installed one |
 
 ## License
 

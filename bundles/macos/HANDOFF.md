@@ -90,11 +90,15 @@ installs the Command Line Tools; that is the person's call.
    install without `--theme` or `--no-theme`, a `statusLine` in
    `~/.claude/settings.json` that runs another command (`--yes statusline`),
    and a `themes/dark-ansi-gray.json` that differs from this bundle's or is a
-   link (`--yes theme-file`). Then it runs `statusline.test.sh` (its own
+   link (`--yes theme-file`). It also stops on an edited file of the update
+   skill (`--yes skill`) and on files in that skill's folder this bundle
+   never shipped (`--yes skill-folder`). Then it runs `statusline.test.sh` (its own
    cache, git repository and stand-ins for `security` and `curl`; the
    person's cache, Keychain and network are not touched), compiles the
    program to `~/.claude/statusline/claude-statusline`, copies
-   `CHANGELOG.md` next to it, sets this in `settings.json`:
+   `CHANGELOG.md` next to it, puts the update skill
+   (`skill/claude-code-statusline-update/`) in `~/.claude/skills/`, sets
+   this in `settings.json`:
 
    ```json
    "statusLine": {
@@ -108,7 +112,8 @@ installs the Command Line Tools; that is the person's call.
    (`padding: 0` keeps the lines flush left; `refreshInterval: 5` redraws
    every five seconds, which keeps the cache expiry and reset times moving),
    sets `"theme": "custom:dark-ansi-gray"` and copies the theme when asked,
-   and renders once in a throwaway git repository. That render is live: with
+   renders once in a throwaway git repository, and then keeps the bundle's
+   `build.json` next to the program. That render is live: with
    no usage value cached yet, it also starts the first usage call in the
    background.
 3. **Read what it prints.** One line per step:
@@ -141,6 +146,13 @@ copy came from the 2026-12-06 bundle), and replaces the program in place:
 running sessions pick it up at their next redraw. Tell the person what the
 entries say and report what it replaced.
 
+The installer also puts the `claude-code-statusline-update` skill in
+`~/.claude/skills/claude-code-statusline-update/`: asked to update the
+status line, an agent downloads the latest release, checks it against what
+is installed, and follows this section from the new folder only when the
+release differs. Tell the person that from now on asking an agent to update
+the status line is enough.
+
 ## Where things are
 
 | Path | Holds |
@@ -148,6 +160,9 @@ entries say and report what it replaced.
 | `~/.claude/statusline/claude-statusline` | the program |
 | `~/.claude/statusline/CHANGELOG.md` | the installed bundle's changelog |
 | `~/.claude/statusline/source.sha256` | the hash of the source the program was compiled from; a rerun with the same source skips the compile |
+| `~/.claude/statusline/build.json` | the installed bundle's build id, which the update skill compares with the latest release's |
+| `~/.claude/skills/claude-code-statusline-update/` | the update skill: `SKILL.md` and `fetch.py` (under `CLAUDE_CONFIG_DIR` when that is set) |
+| `~/.claude/statusline/skill.json` | the hashes of the skill files the installer last wrote; a copy matching neither them nor the bundle's was edited, and the installer stops on it |
 | `~/claude-statusline-backup-<date>/` | what the installer replaced that day, at its place under the home folder; the first copy of the day stays |
 | `~/.cache/claude-statusline/` (or `$XDG_CACHE_HOME/claude-statusline/`) | `usage-7d.tsv` and `usage-5h.tsv` (percent, reset, observed at), `poll.state`, `last-error` (why the last usage call failed), `merge-error`, and `git/` (per-session git results reused by idle sessions for up to five minutes; one file per session transcript, so a render without a transcript, like the check, makes none) |
 
@@ -155,5 +170,6 @@ entries say and report what it replaced.
 
 Remove the `statusLine` block (and the `theme` line, if the installer set it) from
 `~/.claude/settings.json`, then delete `~/.claude/statusline/`,
+`~/.claude/skills/claude-code-statusline-update/`,
 `~/.claude/themes/dark-ansi-gray.json` and `~/.cache/claude-statusline/`.
 Ask first.

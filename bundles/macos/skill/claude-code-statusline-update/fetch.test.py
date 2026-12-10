@@ -18,10 +18,16 @@ TOP = "claude-code-statusline-macos"
 
 
 def bundle_zip(build: "str | None" = "b-new", top=TOP, stamp=None):
-    """A release zip: build.json with that id (none for build=None, raw text for stamp), and an
-    executable install.sh to see modes kept."""
+    """A release zip: build.json with that id (none for build=None, raw text for stamp), an
+    executable install.sh to see modes kept, a folder entry that allows no writes, and a file with
+    no mode at all, as a zip made on Windows has."""
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as z:
+        d = zipfile.ZipInfo(f"{top}/locked/")
+        d.external_attr = (0o40555 << 16) | 0x10
+        z.writestr(d, "")
+        z.writestr(f"{top}/locked/inside.txt", "inside\n")
+        z.writestr(f"{top}/no-mode.txt", "no mode\n")
         z.writestr(f"{top}/CHANGELOG.md", "## 2026-12-20\n")
         sh = zipfile.ZipInfo(f"{top}/install.sh")
         sh.external_attr = 0o755 << 16
@@ -30,7 +36,15 @@ def bundle_zip(build: "str | None" = "b-new", top=TOP, stamp=None):
             z.writestr(f"{top}/build.json", stamp)
         elif build is not None:
             z.writestr(f"{top}/build.json", json.dumps({"id": build}))
-    return buf.getvalue()
+    return without_mode(buf.getvalue(), f"{top}/no-mode.txt")
+
+
+def without_mode(data, name):
+    """Zeroes the external attributes of name's central directory entry: zipfile writes a mode for
+    every entry, even one whose ZipInfo says 0."""
+    entry = data.rindex(b"PK\x01\x02", 0, data.index(name.encode(), data.index(b"PK\x01\x02")))
+    assert data[entry + 46:entry + 46 + len(name)] == name.encode()
+    return data[:entry + 38] + b"\0\0\0\0" + data[entry + 42:]
 
 
 class GitHub(ThreadingHTTPServer):
@@ -128,6 +142,8 @@ class Fetch(unittest.TestCase):
         self.assertEqual(bundle.parent.parent.resolve(), self.tmp.resolve())
         self.assertEqual((bundle / "CHANGELOG.md").read_text(), "## 2026-12-20\n")
         self.assertEqual((bundle / "install.sh").stat().st_mode & 0o777, 0o755)
+        self.assertEqual((bundle / "no-mode.txt").read_text(), "no mode\n")
+        self.assertEqual((bundle / "locked" / "inside.txt").read_text(), "inside\n")
 
     def test_the_installed_build_is_current_and_leaves_nothing(self):
         self.publish(data=bundle_zip(build="b-old"))
@@ -183,6 +199,19 @@ class Fetch(unittest.TestCase):
     def test_an_error_from_github_fails_with_its_code(self):
         self.gh.release = (403, b'{"message": "API rate limit exceeded"}')
         self.assertFailed(self.fetch(), "GitHub answered 403", "API rate limit exceeded")
+
+    def test_an_answer_that_is_not_an_object_fails(self):
+        self.gh.release = (200, b"[1]")
+        self.assertFailed(self.fetch(), "the latest release's tag None is not a date")
+
+    def test_a_tag_that_is_not_a_string_fails(self):
+        self.gh.release = (200, {"tag_name": 20261220, "assets": []})
+        self.assertFailed(self.fetch(), "the latest release's tag 20261220 is not a date")
+
+    def test_a_release_without_assets_fails(self):
+        for assets in ({}, {"assets": None}):
+            self.gh.release = (200, {"tag_name": "2026-12-20", **assets})
+            self.assertFailed(self.fetch(), f"release 2026-12-20 has no {TOP}.zip")
 
     def test_an_answer_that_is_not_json_fails(self):
         self.gh.release = (200, b"<html>")

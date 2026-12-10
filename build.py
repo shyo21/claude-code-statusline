@@ -4,9 +4,14 @@
 Packages files from bundles/ (shared, macos, windows) into
 dist/<date>/claude-code-statusline-<os>.zip, where <date> is the newest entry
 of that bundle's CHANGELOG.md. Fails if any file under bundles/ is left out.
+Each zip also gets build.json, whose id is a hash of every other file in the
+zip: the installer keeps it, so the claude-code-statusline-update skill can
+tell a release from what is installed, a same-day re-release included.
 
     python3 build.py
 """
+import hashlib
+import json
 import re
 import subprocess
 import sys
@@ -25,6 +30,7 @@ SHARED = entries(
     "bundles/shared",
     "FEEDBACK.md",
     "theme/dark-ansi-gray.json",
+    "skill/claude-code-statusline-update/SKILL.md",
 )
 
 BUNDLES = {
@@ -35,7 +41,9 @@ BUNDLES = {
         "HANDOFF.md",
         "statusline.swift",
         "install.py",
-    ) + entries("bundles/macos", "statusline.test.sh", "install.sh", mode=0o755),
+        "skill/claude-code-statusline-update/fetch.py",
+    ) + entries("bundles/macos", "statusline.test.sh", "install.sh",
+                "skill/claude-code-statusline-update/fetch.test.py", mode=0o755),
     "windows": SHARED + entries(
         "bundles/windows",
         "README.md",
@@ -44,8 +52,19 @@ BUNDLES = {
         "statusline.cs",
         "statusline.test.ps1",
         "install.ps1",
+        "skill/claude-code-statusline-update/fetch.ps1",
+        "skill/claude-code-statusline-update/fetch.test.ps1",
     ),
 }
+
+
+def build_id(stage):
+    """Hash of every file staged so far, by path and content: equal for equal zips."""
+    h = hashlib.sha256()
+    for f in sorted(p for p in stage.rglob("*") if p.is_file()):
+        h.update(f.relative_to(stage).as_posix().encode() + b"\0")
+        h.update(hashlib.sha256(f.read_bytes()).digest())
+    return h.hexdigest()
 
 
 def die(msg) -> NoReturn:
@@ -77,6 +96,9 @@ def main():
                 f.parent.mkdir(parents=True, exist_ok=True)
                 f.write_bytes(src.read_bytes())
                 f.chmod(mode)
+            build = stage / "build.json"
+            build.write_text(json.dumps({"id": build_id(stage)}) + "\n")
+            build.chmod(0o644)
             zip_path = out_dir / f"{top}.zip"
             zip_path.unlink(missing_ok=True)
             if subprocess.run(["zip", "-rqX", str(zip_path), top], cwd=t).returncode != 0:

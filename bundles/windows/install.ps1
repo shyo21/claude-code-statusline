@@ -14,6 +14,8 @@ $Keys = @{
     'usage'      = "the usage part may read Claude Code's login token and call the usage endpoint"
     'statusline' = 'replace the statusLine already in settings.json'
     'theme-file' = "replace a themes\dark-ansi-gray.json that differs from this bundle's"
+    'skill'        = 'replace an edited file of the claude-code-statusline-update skill'
+    'skill-folder' = 'remove files this bundle never shipped from the claude-code-statusline-update skill folder'
 }
 $YesKeys = @($Yes | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
 $unknown = @($YesKeys | Where-Object { -not $Keys.ContainsKey($_) })
@@ -31,6 +33,13 @@ $Stamp = Join-Path $ProgDir 'source.sha256'
 $Csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 $ThemeName = 'custom:dark-ansi-gray'
 $ThemeFile = 'dark-ansi-gray.json'
+$SkillDir = Join-Path $Claude 'skills\claude-code-statusline-update'
+$SkillFiles = @('SKILL.md', 'fetch.ps1')
+# The hashes of the skill files this installer last wrote: a copy that matches neither them nor the
+# bundle's was edited by someone.
+$SkillStamp = Join-Path $ProgDir 'skill.json'
+# The bundle's build id, which the update skill compares with a release's.
+$BuildRecord = Join-Path $ProgDir 'build.json'
 # An install without an installed CHANGELOG.md came from the first bundle, which did not copy it.
 $FirstBundle = '2026-12-06'
 $Utf8 = New-Object Text.UTF8Encoding $false
@@ -83,6 +92,7 @@ function Save-Backup([string]$Path) {
     $script:BackupUsed = $true
     if (Test-Path -LiteralPath $dest) { return }
     New-Item -ItemType Directory -Force -Path (Split-Path $dest) | Out-Null
+    if (Test-Path -LiteralPath $full -PathType Container) { Copy-Item -LiteralPath $full -Destination $dest -Recurse; return }
     [IO.File]::WriteAllBytes($dest, [IO.File]::ReadAllBytes($full))
 }
 
@@ -195,7 +205,41 @@ function Get-Plan($Data) {
             Stop-ForConsent 'theme-file' "$dest differs from this bundle's: someone made or edited it. Compare it with $src"
         }
     }
+    Test-SkillPlan
     return @{ First = $first; Theme = $want }
+}
+
+function Get-SkillStamp {
+    if (-not (Test-Path -LiteralPath $SkillStamp)) { return $null }
+    try { $data = (Read-Text $SkillStamp) | ConvertFrom-Json } catch {
+        # The parser's message can span lines, and a line break would split the STOP line from NEXT.
+        Stop-Install "$SkillStamp is not JSON ($(($_.Exception.Message -replace '\s+', ' ').Trim()))" 'show it to the person; this installer wrote it, and it can be deleted'
+    }
+    if ($data -isnot [Management.Automation.PSCustomObject]) {
+        Stop-Install "$SkillStamp is not an object" 'show it to the person; this installer wrote it, and it can be deleted'
+    }
+    return $data
+}
+
+function Test-SkillPlan {
+    if (Is-Link $SkillDir) { Stop-Install "$SkillDir is a link, not a folder this installer made" 'show it to the person; remove the link if they agree, then run again' }
+    $extra = if (Test-Path -LiteralPath $SkillDir) { @(Get-ChildItem -LiteralPath $SkillDir -Force | Where-Object { $SkillFiles -notcontains $_.Name }) } else { @() }
+    if ($extra.Count) {
+        Stop-ForConsent 'skill-folder' "$SkillDir holds files this bundle never shipped: $(@($extra | ForEach-Object { $_.Name }) -join ', '); they would be removed (with a backup)"
+    }
+    $stamp = Get-SkillStamp
+    foreach ($name in $SkillFiles) {
+        $dest = Join-Path $SkillDir $name
+        $src = Join-Path $Here "skill\claude-code-statusline-update\$name"
+        if (-not (Test-Path -LiteralPath $dest)) { continue }
+        $link = Is-Link $dest
+        if (-not $link -and (Get-Sha256 $dest) -eq (Get-Sha256 $src)) { continue }
+        $known = if ($null -ne $stamp) { [string](Get-Prop $stamp $name) } else { '' }
+        if ($link -or (Get-Sha256 $dest) -ne $known) {
+            $where = if ($link) { 'a link' } else { 'a file this installer did not write' }
+            Stop-ForConsent 'skill' "$dest is ${where}: someone edited it. Compare it with $src and carry the edit over if it is still wanted"
+        }
+    }
 }
 
 function Invoke-Tests {
@@ -247,6 +291,35 @@ function Install-Copy([string]$Src, [string]$Dest, [bool]$Keep) {
     if (Test-Path -LiteralPath $Dest) { Remove-Item -LiteralPath $Dest -Force }
     [IO.File]::WriteAllBytes($Dest, [IO.File]::ReadAllBytes($Src))
     Changed "installed $Dest"
+}
+
+function Install-Skill {
+    if (Test-Path -LiteralPath $SkillDir) {
+        foreach ($f in @(Get-ChildItem -LiteralPath $SkillDir -Force | Where-Object { $SkillFiles -notcontains $_.Name })) {
+            Save-Backup $f.FullName
+            Remove-Item -LiteralPath $f.FullName -Recurse -Force
+            Changed "removed $($f.FullName) (backup in $BackupDir)"
+        }
+    }
+    $stamp = [ordered]@{}
+    foreach ($name in $SkillFiles) {
+        $src = Join-Path $Here "skill\claude-code-statusline-update\$name"
+        $stamp[$name] = Get-Sha256 $src
+        Install-Copy $src (Join-Path $SkillDir $name) $true
+    }
+    $text = '{' + (@($stamp.Keys | ForEach-Object { '"' + $_ + '": "' + $stamp[$_] + '"' }) -join ', ') + "}`n"
+    if (-not (Test-Path -LiteralPath $SkillStamp) -or (Read-Text $SkillStamp) -ne $text) { Write-Text $SkillStamp $text }
+}
+
+# Keeps the bundle's build id beside the program. A folder without one (a repository checkout) leaves
+# none rather than an earlier bundle's: the update skill then says it cannot compare.
+function Save-Build {
+    $src = Join-Path $Here 'build.json'
+    if (Test-Path -LiteralPath $src) {
+        if (-not (Test-Path -LiteralPath $BuildRecord) -or (Get-Sha256 $BuildRecord) -ne (Get-Sha256 $src)) { Write-Text $BuildRecord (Read-Text $src) }
+    } elseif (Test-Path -LiteralPath $BuildRecord) {
+        Remove-Item -LiteralPath $BuildRecord -Force
+    }
 }
 
 function Write-Settings($Data, [bool]$WantTheme) {
@@ -308,9 +381,11 @@ try {
     if (-not $plan.First) { Show-News }
     Install-Program
     Install-Copy (Join-Path $Here 'CHANGELOG.md') (Join-Path $ProgDir 'CHANGELOG.md') $false
+    Install-Skill
     Write-Settings $data $plan.Theme
     if ($plan.Theme) { Install-Copy (Join-Path $Here "theme\$ThemeFile") (Join-Path $Themes $ThemeFile) $true }
     Test-Render
+    Save-Build
 } catch {
     $parts = "$($_.Exception.Message)" -split "`n", 3
     if ($parts[0] -eq 'STOP') { Say "STOP: $($parts[1])"; Say "NEXT: $($parts[2])"; exit 2 }

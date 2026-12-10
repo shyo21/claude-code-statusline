@@ -6,6 +6,22 @@ earlier copy, the entries newer than their copy say what changed and why.
 Tell them, then follow the "Updating an earlier install" section of
 `HANDOFF.md`.
 
+## 2026-12-11
+
+- **An update skill, `claude-code-statusline-update` (new).** Asked to
+  update the status line, an agent runs this skill: `fetch.ps1` reads what
+  the installer recorded, asks GitHub for the latest release, downloads this
+  OS's zip into a temporary folder, checks it against the SHA-256 GitHub
+  publishes, and compares its build id with the installed one. With nothing
+  new it says so and the installer does not run; otherwise the agent follows
+  that folder's "Updating an earlier install" without asking again. The
+  installer puts the skill in `<Claude config>/skills/` and keeps the
+  bundle's build id (`build.json`, written by `build.py`) in
+  `%USERPROFILE%\.claude\statusline\build.json`, so a same-day re-release
+  counts as new. It stops on an edited file of the skill (`-Yes skill`).
+  Tell the person this update is the last one by hand: from now on, asking
+  an agent to update the status line is enough.
+
 ## 2026-12-09
 
 - **`install.ps1` installs and updates (new).** It runs the tests, compiles

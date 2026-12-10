@@ -28,12 +28,21 @@ COMMAND = "~/.claude/statusline/claude-statusline"
 STATUSLINE = {"type": "command", "command": COMMAND, "padding": 0, "refreshInterval": 5}
 THEME = "custom:dark-ansi-gray"
 THEME_FILE = "dark-ansi-gray.json"
+SKILL_DIR = CLAUDE / "skills" / "claude-code-statusline-update"
+SKILL_FILES = ["SKILL.md", "fetch.py"]
+# The hashes of the skill files this installer last wrote: a copy that matches neither them nor the
+# bundle's was edited by someone.
+SKILL_STAMP = PROG_DIR / "skill.json"
+# The bundle's build id, which the update skill compares with a release's.
+BUILD = PROG_DIR / "build.json"
 # An install without an installed CHANGELOG.md came from the first bundle, which did not copy it.
 FIRST_BUNDLE = "2026-12-06"
 KEYS = {
     "usage": "the usage part may read Claude Code's login token and call the usage endpoint",
     "statusline": "replace the statusLine already in settings.json",
     "theme-file": "replace a themes/dark-ansi-gray.json that differs from this bundle's",
+    "skill": "replace an edited file of the claude-code-statusline-update skill",
+    "skill-folder": "remove files this bundle never shipped from the claude-code-statusline-update skill folder",
 }
 
 
@@ -82,8 +91,9 @@ class Backup:
         self.used = False
 
     def save(self, path):
-        """Copies path into the dated backup folder, keeping its place under HOME. The first copy
-        of the day stays: a later run must not replace the state before the first change."""
+        """Copies path, a file or a folder, into the dated backup folder, keeping its place under
+        HOME. The first copy of the day stays: a later run must not replace the state before the
+        first change."""
         path = Path(path)
         if not path.exists():
             return
@@ -96,7 +106,10 @@ class Backup:
         if dest.exists():
             return
         dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(path, dest)
+        if path.is_dir():
+            shutil.copytree(path, dest, symlinks=True)
+        else:
+            shutil.copy2(path, dest)
 
 
 def replace_file(src_bytes, dest):
@@ -149,7 +162,40 @@ def plan(args, data):
             where = f"a link to {os.readlink(dest)}" if dest.is_symlink() else "a file that differs from this bundle's"
             consent_stop("theme-file", f"{dest} is {where}: someone made or edited it. Compare it with "
                                        f"{HERE / 'theme' / THEME_FILE}")
+    plan_skill(args)
     return first, want_theme
+
+
+def skill_stamp():
+    if not SKILL_STAMP.exists():
+        return {}
+    try:
+        data = json.loads(SKILL_STAMP.read_text())
+    except json.JSONDecodeError as e:
+        raise Stop(f"{SKILL_STAMP} is not JSON ({e})", "show it to the person; this installer wrote it, and it can be deleted")
+    if not isinstance(data, dict):
+        raise Stop(f"{SKILL_STAMP} holds a {type(data).__name__}, not an object",
+                   "show it to the person; this installer wrote it, and it can be deleted")
+    return data
+
+
+def plan_skill(args):
+    if SKILL_DIR.is_symlink():
+        raise Stop(f"{SKILL_DIR} is a link to {os.readlink(SKILL_DIR)}, not a folder this installer made",
+                   "show it to the person; remove the link if they agree, then run again")
+    extra = sorted(p.name for p in SKILL_DIR.iterdir() if p.name not in SKILL_FILES) if SKILL_DIR.exists() else []
+    if extra and "skill-folder" not in args.yes:
+        consent_stop("skill-folder", f"{SKILL_DIR} holds files this bundle never shipped: {', '.join(extra)}; "
+                                     "they would be removed (with a backup)")
+    stamp = skill_stamp()
+    for name in SKILL_FILES:
+        dest, src = SKILL_DIR / name, HERE / "skill" / SKILL_DIR.name / name
+        if not (dest.exists() or dest.is_symlink()) or (not dest.is_symlink() and dest.read_bytes() == src.read_bytes()):
+            continue
+        if (dest.is_symlink() or sha256(dest) != stamp.get(name)) and "skill" not in args.yes:
+            where = f"a link to {os.readlink(dest)}" if dest.is_symlink() else "a file this installer did not write"
+            consent_stop("skill", f"{dest} is {where}: someone edited it. Compare it with {src} and carry the edit "
+                                  "over if it is still wanted")
 
 
 def run_tests():
@@ -196,6 +242,38 @@ def install_changelog():
         return
     replace_file(src, dest)
     say(f"changed: installed {dest}")
+
+
+def install_skill(backup):
+    if SKILL_DIR.exists():
+        for p in sorted(SKILL_DIR.iterdir()):
+            if p.name not in SKILL_FILES:
+                backup.save(p)
+                shutil.rmtree(p) if p.is_dir() and not p.is_symlink() else p.unlink()
+                say(f"changed: removed {p} (backup in {backup.dir})")
+    stamp = {}
+    for name in SKILL_FILES:
+        src, dest = (HERE / "skill" / SKILL_DIR.name / name).read_bytes(), SKILL_DIR / name
+        stamp[name] = hashlib.sha256(src).hexdigest()
+        if dest.exists() and not dest.is_symlink() and dest.read_bytes() == src:
+            say(f"ok: {dest} is current")
+            continue
+        backup.save(dest)
+        replace_file(src, dest)
+        say(f"changed: installed {dest}")
+    if skill_stamp() != stamp:
+        replace_file((json.dumps(stamp, indent=1, sort_keys=True) + "\n").encode(), SKILL_STAMP)
+
+
+def record_build():
+    """Keeps the bundle's build id beside the program. A folder without one (a repository checkout)
+    leaves none rather than an earlier bundle's: the update skill then says it cannot compare."""
+    src = HERE / "build.json"
+    if src.exists():
+        if not (BUILD.exists() and BUILD.read_bytes() == src.read_bytes()):
+            replace_file(src.read_bytes(), BUILD)
+    else:
+        BUILD.unlink(missing_ok=True)
 
 
 def write_settings(data, want_theme, backup):
@@ -266,10 +344,12 @@ def main():
             news()
         install_program()
         install_changelog()
+        install_skill(backup)
         write_settings(data, want_theme, backup)
         if want_theme:
             install_theme(backup)
         check()
+        record_build()
     except Stop as e:
         say(f"STOP: {e.reason}")
         say(f"NEXT: {e.needs}")

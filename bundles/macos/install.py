@@ -173,7 +173,10 @@ def skill_stamp():
         data = json.loads(SKILL_STAMP.read_text())
     except json.JSONDecodeError as e:
         raise Stop(f"{SKILL_STAMP} is not JSON ({e})", "show it to the person; this installer wrote it, and it can be deleted")
-    return data if isinstance(data, dict) else {}
+    if not isinstance(data, dict):
+        raise Stop(f"{SKILL_STAMP} holds a {type(data).__name__}, not an object",
+                   "show it to the person; this installer wrote it, and it can be deleted")
+    return data
 
 
 def plan_skill(args):

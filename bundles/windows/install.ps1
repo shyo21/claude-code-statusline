@@ -211,9 +211,13 @@ function Get-Plan($Data) {
 
 function Get-SkillStamp {
     if (-not (Test-Path -LiteralPath $SkillStamp)) { return $null }
-    try { return (Read-Text $SkillStamp) | ConvertFrom-Json } catch {
+    try { $data = (Read-Text $SkillStamp) | ConvertFrom-Json } catch {
         Stop-Install "$SkillStamp is not JSON ($($_.Exception.Message))" 'show it to the person; this installer wrote it, and it can be deleted'
     }
+    if ($data -isnot [Management.Automation.PSCustomObject]) {
+        Stop-Install "$SkillStamp is not an object" 'show it to the person; this installer wrote it, and it can be deleted'
+    }
+    return $data
 }
 
 function Test-SkillPlan {
@@ -229,7 +233,7 @@ function Test-SkillPlan {
         if (-not (Test-Path -LiteralPath $dest)) { continue }
         $link = Is-Link $dest
         if (-not $link -and (Get-Sha256 $dest) -eq (Get-Sha256 $src)) { continue }
-        $known = if ($null -ne $stamp -and $stamp -is [Management.Automation.PSCustomObject]) { [string](Get-Prop $stamp $name) } else { '' }
+        $known = if ($null -ne $stamp) { [string](Get-Prop $stamp $name) } else { '' }
         if ($link -or (Get-Sha256 $dest) -ne $known) {
             $where = if ($link) { 'a link' } else { 'a file this installer did not write' }
             Stop-ForConsent 'skill' "$dest is ${where}: someone edited it. Compare it with $src and carry the edit over if it is still wanted"

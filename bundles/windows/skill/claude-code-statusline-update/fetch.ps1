@@ -22,6 +22,14 @@ function Get-Prop($Obj, [string]$Name) {
     if ($p) { return $p.Value } else { return $null }
 }
 
+# The message of an exception and of each exception inside it: the outer one alone often says only
+# that sending the request failed.
+function Get-Reason([Exception]$E) {
+    $parts = @()
+    for ($x = $E; $null -ne $x; $x = $x.InnerException) { if ($parts -notcontains $x.Message) { $parts += $x.Message } }
+    return $parts -join ' / '
+}
+
 # Saves the answer for $Url to $OutFile, or returns it as text without one.
 function Invoke-Get([string]$Url, [string]$Accept, [string]$OutFile) {
     $h = @{ Accept = $Accept; 'User-Agent' = 'claude-code-statusline-update' }
@@ -30,13 +38,13 @@ function Invoke-Get([string]$Url, [string]$Accept, [string]$OutFile) {
         $r = Invoke-WebRequest -Uri $Url -Headers $h -TimeoutSec 60 -UseBasicParsing
     } catch [Net.WebException] {
         $resp = $_.Exception.Response
-        if ($null -eq $resp) { Fail "could not reach ${Url}: $($_.Exception.Message)" }
+        if ($null -eq $resp) { Fail "could not reach ${Url}: $(Get-Reason $_.Exception)" }
         $body = "$($_.ErrorDetails.Message)"
         if (-not $body) { try { $body = (New-Object IO.StreamReader($resp.GetResponseStream())).ReadToEnd() } catch { } }
         if ($body.Length -gt 300) { $body = $body.Substring(0, 300) }
         Fail "GitHub answered $([int]$resp.StatusCode) for ${Url}: $body"
     } catch {
-        Fail "could not reach ${Url}: $($_.Exception.Message)"
+        Fail "could not reach ${Url}: $(Get-Reason $_.Exception)"
     }
     if ($r.Content -is [byte[]]) { return $Utf8.GetString($r.Content) }
     return [string]$r.Content
